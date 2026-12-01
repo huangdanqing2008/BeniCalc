@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akyem 项目矿浆自流管管径选型计算器</title>
+  <!-- 加载 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 加载 Inter 与 JetBrains Mono 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自定义滚动条与打印样式 */
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .num-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* 打印优化 */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+      .print-full-width {
+        grid-column: span 12 / span 12 !important;
+      }
+      .shadow-sm, .shadow-md, .shadow {
+        box-shadow: none !important;
+      }
+      .border {
+        border-color: #cbd5e1 !important;
+      }
+      header {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-bottom: 2px solid #0f172a !important;
+      }
+      header * {
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- 顶部工业风导航栏 -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-blue-600/20 border border-blue-500/40 flex items-center justify-center shrink-0 no-print">
+          <!-- 管道截面图标 -->
+          <svg class="w-6 h-6 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="6" stroke-dasharray="2 2" />
+            <path d="M6.5 14.5 C8.5 13.5, 15.5 15.5, 17.5 14.5" stroke-linecap="round" />
+            <path d="M6.3 14.5 A6 6 0 0 0 17.7 14.5 Z" fill="currentColor" fill-opacity="0.25" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Akyem 项目矿浆自流管管径选型计算器</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">GRAVITY SLURRY</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5 font-mono">
+            依据 Lycopodium 项目规范 1267-EDB-008 Rev 3 &amp; 1267-PS-001 Rev 5
+          </p>
+        </div>
+      </div>
+
+      <!-- 操作按钮组 -->
+      <div class="flex items-center gap-2 no-print shrink-0">
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          导出 CSV 计算书
+        </button>
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-700 hover:bg-slate-600 active:bg-slate-800 text-slate-100 border border-slate-600 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          打印计算书
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体双栏布局 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 左侧：输入参数区 (4 cols) -->
+      <section class="lg:col-span-4 space-y-4 print-full-width">
+
+        <!-- 工况快捷预设 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 no-print">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">典型工况快捷预设</h2>
+            <span class="text-[11px] text-slate-400">一键填入典型参数</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" data-preset="cyclone_of" class="preset-btn text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition flex items-center justify-between group cursor-pointer">
+              <div>
+                <div class="text-sm font-semibold text-slate-800 group-hover:text-blue-700">旋流器溢流总管</div>
+                <div class="text-[11px] text-slate-500 num-mono">850 m³/h · S=2.0% · R3 (RLMS) · F_L=0.85</div>
+              </div>
+              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-blue-700">应用</span>
+            </button>
+            <button type="button" data-preset="leach_feed" class="preset-btn text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition flex items-center justify-between group cursor-pointer">
+              <div>
+                <div class="text-sm font-semibold text-slate-800 group-hover:text-blue-700">浸出/浓密给料自流</div>
+                <div class="text-[11px] text-slate-500 num-mono">450 m³/h · S=2.0% · P2 (HDPE) · F_L=0.90</div>
+              </div>
+              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-blue-700">应用</span>
+            </button>
+            <button type="button" data-preset="coarse_slurry" class="preset-btn text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition flex items-center justify-between group cursor-pointer">
+              <div>
+                <div class="text-sm font-semibold text-slate-800 group-hover:text-blue-700">粗粒矿浆/尾矿自流</div>
+                <div class="text-[11px] text-slate-500 num-mono">600 m³/h · S=3.0% · R3 (RLMS) · F_L=1.10</div>
+              </div>
+              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-blue-700">应用</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. 管道等级与管材选择 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 print-break-inside-avoid">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-slate-800 text-white text-xs font-mono flex items-center justify-center">1</span>
+              管道等级与管材 (1267-PS-001)
+            </h2>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="pipeClass" class="block text-xs font-semibold text-slate-600 mb-1">Akyem 项目管道等级 (Piping Class)</label>
+              <select id="pipeClass" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition">
+                <option value="R3">R3 — 衬胶碳钢管 (RLMS, ASME B36.10M STD + 橡胶衬里)</option>
+                <option value="P2">P2 — HDPE PE100 PN10 (ISO 4427 SDR17)</option>
+                <option value="P3">P3 — HDPE PE100 PN12.5 (ISO 4427 SDR13.6)</option>
+                <option value="P4">P4 — HDPE PE100 PN16 (ISO 4427 SDR11)</option>
+                <option value="C1">C1 — 碳钢管 (ASME B36.10M STD, 无衬里)</option>
+                <option value="S1">S1 — 不锈钢管 (316L, ASME B36.19M Sch10S)</option>
+              </select>
+            </div>
+
+            <!-- 管材属性摘要条 -->
+            <div id="pipeClassMeta" class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-xs text-slate-600 space-y-1">
+              <!-- JS 动态填充 -->
+            </div>
+
+            <!-- R3 专属衬胶厚度微调 -->
+            <div id="liningControlBox" class="rounded-lg bg-amber-50/70 border border-amber-200/80 p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="liningThickness" class="text-xs font-semibold text-amber-900">单侧橡胶衬里厚度 (mm)</label>
+                <span class="text-[11px] font-mono text-amber-700">双侧扣减: <strong id="doubleLiningLabel">12.0</strong> mm</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="liningThickness" type="number" step="0.5" min="0" max="25" value="6" class="w-24 rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+                <div class="flex items-center gap-1 flex-1 no-print">
+                  <button type="button" data-lining="6" class="lining-quick-btn flex-1 py-1.5 text-xs font-mono rounded border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-medium cursor-pointer transition">6mm</button>
+                  <button type="button" data-lining="8" class="lining-quick-btn flex-1 py-1.5 text-xs font-mono rounded border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-medium cursor-pointer transition">8mm</button>
+                  <button type="button" data-lining="10" class="lining-quick-btn flex-1 py-1.5 text-xs font-mono rounded border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-medium cursor-pointer transition">10mm</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 曼宁糙率 n -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="manningN" class="block text-xs font-semibold text-slate-600 mb-1">曼宁糙率系数 n</label>
+                <input id="manningN" type="number" step="0.001" min="0.007" max="0.025" value="0.010" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none" />
+              </div>
+              <div>
+                <label for="slopePercent" class="block text-xs font-semibold text-slate-600 mb-1">管道敷设坡度 S (%)</label>
+                <input id="slopePercent" type="number" step="0.1" min="0.2" max="20" value="2.0" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none" />
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500 flex items-center justify-between num-mono">
+              <span>等效坡比: <strong id="slopeRatioText" class="text-slate-700">1 : 50</strong></span>
+              <span>EDB 常规最小: 1:50 (2.0%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 工艺流量与矿浆物性 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 print-break-inside-avoid">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-slate-800 text-white text-xs font-mono flex items-center justify-center">2</span>
+              工艺流量与矿浆物性
+            </h2>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="qNormal" class="block text-xs font-semibold text-slate-600 mb-1">正常体积流量 Q_normal (m³/h)</label>
+              <input id="qNormal" type="number" step="10" min="1" max="50000" value="850" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm num-mono font-bold text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="designFactor" class="block text-xs font-semibold text-slate-600 mb-1">设计裕量系数</label>
+                <input id="designFactor" type="number" step="0.05" min="1.0" max="2.5" value="1.15" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+                <div class="text-[11px] text-slate-500 mt-1 num-mono">Q_des = <strong id="qDesignDisplay" class="text-blue-700">977.5</strong> m³/h</div>
+              </div>
+              <div>
+                <label for="minFactor" class="block text-xs font-semibold text-slate-600 mb-1">最小流量系数</label>
+                <input id="minFactor" type="number" step="0.05" min="0.1" max="1.0" value="0.70" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+                <div class="text-[11px] text-slate-500 mt-1 num-mono">Q_min = <strong id="qMinDisplay" class="text-slate-700">595.0</strong> m³/h</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div>
+                <label for="solidSg" class="block text-xs font-semibold text-slate-600 mb-1">矿石真比重 S_s</label>
+                <input id="solidSg" type="number" step="0.05" min="1.2" max="7.5" value="2.75" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+              </div>
+              <div>
+                <label for="durandFl" class="block text-xs font-semibold text-slate-600 mb-1">Durand 系数 F_L</label>
+                <input id="durandFl" type="number" step="0.05" min="0.3" max="1.6" value="0.85" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 设计校核判据 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 print-break-inside-avoid">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-slate-800 text-white text-xs font-mono flex items-center justify-center">3</span>
+              校核判据 (1267-EDB-008)
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="maxFillLimit" class="block text-[11px] font-semibold text-slate-600 mb-1">最大充满度 (%)</label>
+              <input id="maxFillLimit" type="number" step="1" min="30" max="90" value="70" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+            </div>
+            <div>
+              <label for="minVelLimit" class="block text-[11px] font-semibold text-slate-600 mb-1">最小流速 (m/s)</label>
+              <input id="minVelLimit" type="number" step="0.1" min="0.3" max="3.0" value="1.2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+            </div>
+            <div>
+              <label for="maxVelLimit" class="block text-[11px] font-semibold text-slate-600 mb-1">最大流速 (m/s)</label>
+              <input id="maxVelLimit" type="number" step="0.1" min="1.5" max="6.0" value="3.0" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm num-mono font-semibold text-slate-800 focus:border-blue-600 outline-none" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+            注：采用非满管圆形管道曼宁公式二分法求解圆心角 θ (0 &lt; θ ≤ 5.278 rad)，并同步校核最小流量下的防沉降流速与 SME Durand 临界流速 V_L。
+          </p>
+        </div>
+      </section>
+
+      <!-- 右侧：结果卡片、SVG截面与全规格对比表 (8 cols) -->
+      <section class="lg:col-span-8 space-y-4 print-full-width">
+
+        <!-- 顶部推荐/当前预览 KPI 卡片 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break-inside-avoid">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="previewBadge" class="px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200">
+                ★ 推荐规格
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">
+                当前检视：<span id="kpiTitleSpec" class="num-mono text-blue-700">--</span>
+              </h2>
+              <span id="kpiClassTag" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">R3</span>
+            </div>
+            <div class="text-xs text-slate-500 no-print">
+              点击下方表格任意行可切换截面预览
+            </div>
+          </div>
+
+          <!-- 6 项核心 KPI 指标 -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+            <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3">
+              <div class="text-[11px] font-medium text-slate-500">公称规格 / 外径 OD</div>
+              <div id="kpiNomOd" class="text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5">--</div>
+              <div id="kpiWallLining" class="text-[11px] text-slate-500 num-mono mt-0.5">壁厚 --</div>
+            </div>
+            <div class="rounded-lg bg-blue-50/60 border border-blue-200/80 p-3">
+              <div class="text-[11px] font-medium text-blue-700">实际过流净内径 ID</div>
+              <div id="kpiNetId" class="text-base sm:text-lg font-bold num-mono text-blue-900 mt-0.5">--</div>
+              <div id="kpiQFull" class="text-[11px] text-blue-700/80 num-mono mt-0.5">满管能力 --</div>
+            </div>
+            <div id="kpiFillCard" class="rounded-lg bg-slate-50 border border-slate-200/80 p-3">
+              <div class="text-[11px] font-medium text-slate-500">设计充满度 h/D</div>
+              <div id="kpiFill" class="text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5">--</div>
+              <div id="kpiDepth" class="text-[11px] text-slate-500 num-mono mt-0.5">液深 h = --</div>
+            </div>
+            <div id="kpiVelCard" class="rounded-lg bg-slate-50 border border-slate-200/80 p-3">
+              <div class="text-[11px] font-medium text-slate-500">设计流速 V_design</div>
+              <div id="kpiVDesign" class="text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5">--</div>
+              <div id="kpiVelLimitHint" class="text-[11px] text-slate-500 num-mono mt-0.5">限值 1.2 ~ 3.0 m/s</div>
+            </div>
+            <div id="kpiVMinCard" class="rounded-lg bg-slate-50 border border-slate-200/80 p-3">
+              <div class="text-[11px] font-medium text-slate-500">最小流量流速 V_min</div>
+              <div id="kpiVMin" class="text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5">--</div>
+              <div id="kpiDurandVL" class="text-[11px] text-slate-500 num-mono mt-0.5">Durand V_L = --</div>
+            </div>
+            <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3">
+              <div class="text-[11px] font-medium text-slate-500">设计弗劳德数 Fr</div>
+              <div id="kpiFroude" class="text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5">--</div>
+              <div id="kpiFlowRegime" class="text-[11px] text-slate-500 mt-0.5">--</div>
+            </div>
+          </div>
+
+          <!-- 智能工程校核提示条 -->
+          <div id="alertContainer" class="space-y-2 mb-4">
+            <!-- JS 动态填充警告/通过提示 -->
+          </div>
+
+          <!-- 管道横截面动态 SVG + 详细几何参数 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-3 border-t border-slate-100">
+            <div class="md:col-span-7 flex flex-col items-center justify-center bg-slate-50/70 rounded-xl border border-slate-200/80 p-3">
+              <div class="w-full flex items-center justify-between text-[11px] text-slate-500 mb-1 px-1">
+                <span class="font-semibold text-slate-700">管道横截面实时剖视图</span>
+                <span class="num-mono">按实际壁厚/衬里比例绘制</span>
+              </div>
+              <svg id="pipeSvg" viewBox="0 0 380 270" class="w-full max-w-[380px] h-auto select-none" role="img" aria-label="管道横截面水力剖视图">
+                <!-- JS 动态渲染 -->
+              </svg>
+            </div>
+
+            <!-- 截面水力明细 -->
+            <div class="md:col-span-5 space-y-2.5 text-xs">
+              <div class="font-bold text-slate-700 pb-1 border-b border-slate-200">当前规格水力几何明细</div>
+              <div class="grid grid-cols-2 gap-y-2 text-slate-600">
+                <span>管道材质</span>
+                <span id="detailMaterial" class="text-right font-semibold text-slate-800">--</span>
+
+                <span>设计圆心角 θ</span>
+                <span id="detailTheta" class="text-right num-mono font-medium text-slate-800">--</span>
+
+                <span>设计过流面积 A</span>
+                <span id="detailArea" class="text-right num-mono font-medium text-slate-800">--</span>
+
+                <span>设计水力半径 R</span>
+                <span id="detailRadius" class="text-right num-mono font-medium text-slate-800">--</span>
+
+                <span>最小流量充满度</span>
+                <span id="detailMinFill" class="text-right num-mono font-medium text-slate-800">--</span>
+
+                <span>满管自流能力 Q_full</span>
+                <span id="detailQFull" class="text-right num-mono font-medium text-slate-800">--</span>
+
+                <span>最大自流能力 Q_max</span>
+                <span id="detailQMax" class="text-right num-mono font-medium text-slate-800">--</span>
+
+                <span>Durand 临界流速 V_L</span>
+                <span id="detailVL" class="text-right num-mono font-semibold text-indigo-700">--</span>
+              </div>
+
+              <!-- 图例 -->
+              <div class="pt-2 border-t border-slate-200 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+                <span class="inline-flex items-center gap-1.5"><span id="legendWallSwatch" class="w-3 h-3 rounded-sm bg-slate-500 inline-block"></span>外管壁</span>
+                <span id="legendLiningItem" class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-zinc-800 inline-block"></span>橡胶衬里</span>
+                <span class="inline-flex items-center gap-1.5"><span id="legendSlurrySwatch" class="w-3 h-3 rounded-sm bg-amber-600/80 inline-block"></span>设计矿浆液位</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 border-t-2 border-dashed border-red-500 inline-block"></span>允许充满度上限</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 全规格对比表 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">全规格水力校核对比表</h2>
+              <p id="tableSubTitle" class="text-xs text-slate-500 mt-0.5">列出当前管道等级所有标准规格 · 点击任意行预览横截面</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">★ 推荐</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">合格</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-medium">超限/满管</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100/90 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                  <th class="py-2.5 px-3 whitespace-nowrap">规格</th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">OD / WT<br><span class="font-normal text-[10px] text-slate-400">(mm)</span></th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">净内径 ID<br><span class="font-normal text-[10px] text-slate-400">(mm)</span></th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">设计 h/D<br><span class="font-normal text-[10px] text-slate-400">(%)</span></th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">V_des<br><span class="font-normal text-[10px] text-slate-400">(m/s)</span></th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">V_min<br><span class="font-normal text-[10px] text-slate-400">(m/s)</span></th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Durand V_L<br><span class="font-normal text-[10px] text-slate-400">(m/s)</span></th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Fr</th>
+                  <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Q_full<br><span class="font-normal text-[10px] text-slate-400">(m³/h)</span></th>
+                  <th class="py-2.5 px-3 text-center whitespace-nowrap">校核状态</th>
+                </tr>
+              </thead>
+              <tbody id="comparisonTableBody" class="divide-y divide-slate-100 text-xs">
+                <!-- JS 动态生成 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 border-t border-slate-200 mt-4 flex flex-col sm:flex-row justify-between gap-2">
+    <div>Akyem Gold Mine · Gravity Slurry Pipe Sizing Tool · Lycopodium 1267-EDB-008 Rev 3 &amp; 1267-PS-001 Rev 5</div>
+    <div class="num-mono">Manning Open-Channel Solver + SME Durand Settling Check</div>
+  </footer>
+
+  <!-- 轻提示 Toast（替代 alert） -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none no-print">
+    <div class="bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-lg border border-slate-700 text-xs sm:text-sm font-medium flex items-center gap-2">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">操作已完成</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * Akyem 项目管道等级与标准尺寸数据库 (依据 1267-PS-001 Rev 5)
+     * =========================================================================
+     */
+    const STEEL_STD_SPECS = [
+      { label: 'DN100', od: 114.3, wt: 6.02 },
+      { label: 'DN150', od: 168.3, wt: 7.11 },
+      { label: 'DN200', od: 219.1, wt: 8.18 },
+      { label: 'DN250', od: 273.1, wt: 9.27 },
+      { label: 'DN300', od: 323.9, wt: 9.53 },
+      { label: 'DN350', od: 355.6, wt: 9.53 },
+      { label: 'DN400', od: 406.4, wt: 9.53 },
+      { label: 'DN450', od: 457.0, wt: 9.53 },
+      { label: 'DN500', od: 508.0, wt: 9.53 },
+      { label: 'DN600', od: 610.0, wt: 9.53 },
+      { label: 'DN700', od: 711.0, wt: 9.53 },
+      { label: 'DN750', od: 762.0, wt: 9.53 },
+      { label: 'DN800', od: 813.0, wt: 9.53 },
+      { label: 'DN900', od: 914.0, wt: 9.53 },
+      { label: 'DN1000', od: 1016.0, wt: 9.53 }
+    ];
+
+    const PIPE_CLASSES = {
+      R3: {
+        code: 'R3',
+        name: '衬胶碳钢管 (RLMS)',
+        standard: 'ASME B36.10M STD + 橡胶衬里',
+        materialShort: '碳钢 + 耐磨橡胶衬里',
+        defaultN: 0.010,
+        hasLining: true,
+        defaultLining: 6.0,
+        wallColor: '#475569', // 深蓝灰钢材
+        wallStroke: '#1e293b',
+        specs: STEEL_STD_SPECS
+      },
+      P2: {
+        code: 'P2',
+        name: 'HDPE PE100 PN10',
+        standard: 'ISO 4427 SDR17 (无衬里)',
+        materialShort: 'HDPE PE100 (SDR17)',
+        defaultN: 0.010,
+        hasLining: false,
+        defaultLining: 0,
+        wallColor: '#1e293b', // HDPE 深黑灰
+        wallStroke: '#0284c7', // 蓝色识别边
+        specs: [
+          { label: 'OD110', od: 110, wt: 6.6 },
+          { label: 'OD160', od: 160, wt: 9.5 },
+          { label: 'OD200', od: 200, wt: 11.9 },
+          { label: 'OD225', od: 225, wt: 13.4 },
+          { label: 'OD250', od: 250, wt: 14.8 },
+          { label: 'OD280', od: 280, wt: 16.6 },
+          { label: 'OD315', od: 315, wt: 18.7 },
+          { label: 'OD355', od: 355, wt: 21.1 },
+          { label: 'OD400', od: 400, wt: 23.7 },
+          { label: 'OD450', od: 450, wt: 26.7 },
+          { label: 'OD500', od: 500, wt: 29.7 },
+          { label: 'OD560', od: 560, wt: 33.2 },
+          { label: 'OD630', od: 630, wt: 37.4 },
+          { label: 'OD710', od: 710, wt: 42.1 },
+          { label: 'OD800', od: 800, wt: 47.4 },
+          { label: 'OD900', od: 900, wt: 53.3 },
+          { label: 'OD1000', od: 1000, wt: 59.3 }
+        ]
+      },
+      P3: {
+        code: 'P3',
+        name: 'HDPE PE100 PN12.5',
+        standard: 'ISO 4427 SDR13.6 (无衬里)',
+        materialShort: 'HDPE PE100 (SDR13.6)',
+        defaultN: 0.010,
+        hasLining: false,
+        defaultLining: 0,
+        wallColor: '#1e293b',
+        wallStroke: '#0284c7',
+        specs: [
+          { label: 'OD110', od: 110, wt: 8.1 },
+          { label: 'OD160', od: 160, wt: 11.8 },
+          { label: 'OD200', od: 200, wt: 14.7 },
+          { label: 'OD225', od: 225, wt: 16.6 },
+          { label: 'OD250', od: 250, wt: 18.4 },
+          { label: 'OD280', od: 280, wt: 20.6 },
+          { label: 'OD315', od: 315, wt: 23.2 },
+          { label: 'OD355', od: 355, wt: 26.1 },
+          { label: 'OD400', od: 400, wt: 29.4 },
+          { label: 'OD450', od: 450, wt: 33.1 },
+          { label: 'OD500', od: 500, wt: 36.8 },
+          { label: 'OD560', od: 560, wt: 41.2 },
+          { label: 'OD630', od: 630, wt: 46.3 },
+          { label: 'OD710', od: 710, wt: 52.2 },
+          { label: 'OD800', od: 800, wt: 58.8 },
+          { label: 'OD900', od: 900, wt: 66.1 },
+          { label: 'OD1000', od: 1000, wt: 73.5 }
+        ]
+      },
+      P4: {
+        code: 'P4',
+        name: 'HDPE PE100 PN16',
+        standard: 'ISO 4427 SDR11 (无衬里)',
+        materialShort: 'HDPE PE100 (SDR11)',
+        defaultN: 0.010,
+        hasLining: false,
+        defaultLining: 0,
+        wallColor: '#1e293b',
+        wallStroke: '#0284c7',
+        specs: [
+          { label: 'OD110', od: 110, wt: 10.0 },
+          { label: 'OD160', od: 160, wt: 14.6 },
+          { label: 'OD200', od: 200, wt: 18.2 },
+          { label: 'OD225', od: 225, wt: 20.5 },
+          { label: 'OD250', od: 250, wt: 22.7 },
+          { label: 'OD280', od: 280, wt: 25.4 },
+          { label: 'OD315', od: 315, wt: 28.6 },
+          { label: 'OD355', od: 355, wt: 32.2 },
+          { label: 'OD400', od: 400, wt: 36.3 },
+          { label: 'OD450', od: 450, wt: 40.9 },
+          { label: 'OD500', od: 500, wt: 45.4 },
+          { label: 'OD560', od: 560, wt: 50.8 },
+          { label: 'OD630', od: 630, wt: 57.2 },
+          { label: 'OD710', od: 710, wt: 64.5 },
+          { label: 'OD800', od: 800, wt: 72.6 },
+          { label: 'OD900', od: 900, wt: 81.7 },
+          { label: 'OD1000', od: 1000, wt: 90.2 }
+        ]
+      },
+      C1: {
+        code: 'C1',
+        name: '碳钢管 (CS)',
+        standard: 'ASME B36.10M STD (无衬里)',
+        materialShort: '碳钢 (STD)',
+        defaultN: 0.013,
+        hasLining: false,
+        defaultLining: 0,
+        wallColor: '#64748b',
+        wallStroke: '#334155',
+        specs: STEEL_STD_SPECS
+      },
+      S1: {
+        code: 'S1',
+        name: '不锈钢管 (316L)',
+        standard: 'ASME B36.19M Sch10S (无衬里)',
+        materialShort: '316L 不锈钢 (Sch10S)',
+        defaultN: 0.011,
+        hasLining: false,
+        defaultLining: 0,
+        wallColor: '#94a3b8',
+        wallStroke: '#475569',
+        specs: [
+          { label: 'DN100', od: 114.3, wt: 3.05 },
+          { label: 'DN150', od: 168.3, wt: 3.40 },
+          { label: 'DN200', od: 219.1, wt: 3.76 },
+          { label: 'DN250', od: 273.1, wt: 4.19 },
+          { label: 'DN300', od: 323.9, wt: 4.57 },
+          { label: 'DN350', od: 355.6, wt: 4.78 },
+          { label: 'DN400', od: 406.4, wt: 4.78 },
+          { label: 'DN450', od: 457.0, wt: 4.78 },
+          { label: 'DN500', od: 508.0, wt: 5.54 },
+          { label: 'DN600', od: 610.0, wt: 6.35 },
+          { label: 'DN700', od: 711.0, wt: 7.92 },
+          { label: 'DN750', od: 762.0, wt: 7.92 }
+        ]
+      }
+    };
+
+    /**
+     * 工况快捷预设
+     */
+    const PRESETS = {
+      cyclone_of: {
+        name: '旋流器溢流总管',
+        qNormal: 850,
+        designFactor: 1.15,
+        minFactor: 0.70,
+        slopePercent: 2.0,
+        solidSg: 2.75,
+        durandFl: 0.85,
+        pipeClass: 'R3',
+        liningThickness: 6
+      },
+      leach_feed: {
+        name: '浸出/浓密给料自流',
+        qNormal: 450,
+        designFactor: 1.15,
+        minFactor: 0.70,
+        slopePercent: 2.0,
+        solidSg: 2.75,
+        durandFl: 0.90,
+        pipeClass: 'P2',
+        liningThickness: 0
+      },
+      coarse_slurry: {
+        name: '粗粒矿浆/尾矿自流',
+        qNormal: 600,
+        designFactor: 1.20,
+        minFactor: 0.75,
+        slopePercent: 3.0,
+        solidSg: 2.75,
+        durandFl: 1.10,
+        pipeClass: 'R3',
+        liningThickness: 6
+      }
+    };
+
+    // 全局应用状态
+    let currentResults = [];
+    let selectedSpecLabel = null;
+    let recommendedSpecLabel = null;
+
+    // DOM 元素引用
+    const el = {
+      pipeClass: document.getElementById('pipeClass'),
+      pipeClassMeta: document.getElementById('pipeClassMeta'),
+      liningControlBox: document.getElementById('liningControlBox'),
+      liningThickness: document.getElementById('liningThickness'),
+      doubleLiningLabel: document.getElementById('doubleLiningLabel'),
+      manningN: document.getElementById('manningN'),
+      slopePercent: document.getElementById('slopePercent'),
+      slopeRatioText: document.getElementById('slopeRatioText'),
+      qNormal: document.getElementById('qNormal'),
+      designFactor: document.getElementById('designFactor'),
+      minFactor: document.getElementById('minFactor'),
+      qDesignDisplay: document.getElementById('qDesignDisplay'),
+      qMinDisplay: document.getElementById('qMinDisplay'),
+      solidSg: document.getElementById('solidSg'),
+      durandFl: document.getElementById('durandFl'),
+      maxFillLimit: document.getElementById('maxFillLimit'),
+      minVelLimit: document.getElementById('minVelLimit'),
+      maxVelLimit: document.getElementById('maxVelLimit'),
+      // KPI & Details
+      previewBadge: document.getElementById('previewBadge'),
+      kpiTitleSpec: document.getElementById('kpiTitleSpec'),
+      kpiClassTag: document.getElementById('kpiClassTag'),
+      kpiNomOd: document.getElementById('kpiNomOd'),
+      kpiWallLining: document.getElementById('kpiWallLining'),
+      kpiNetId: document.getElementById('kpiNetId'),
+      kpiQFull: document.getElementById('kpiQFull'),
+      kpiFillCard: document.getElementById('kpiFillCard'),
+      kpiFill: document.getElementById('kpiFill'),
+      kpiDepth: document.getElementById('kpiDepth'),
+      kpiVelCard: document.getElementById('kpiVelCard'),
+      kpiVDesign: document.getElementById('kpiVDesign'),
+      kpiVelLimitHint: document.getElementById('kpiVelLimitHint'),
+      kpiVMinCard: document.getElementById('kpiVMinCard'),
+      kpiVMin: document.getElementById('kpiVMin'),
+      kpiDurandVL: document.getElementById('kpiDurandVL'),
+      kpiFroude: document.getElementById('kpiFroude'),
+      kpiFlowRegime: document.getElementById('kpiFlowRegime'),
+      alertContainer: document.getElementById('alertContainer'),
+      pipeSvg: document.getElementById('pipeSvg'),
+      detailMaterial: document.getElementById('detailMaterial'),
+      detailTheta: document.getElementById('detailTheta'),
+      detailArea: document.getElementById('detailArea'),
+      detailRadius: document.getElementById('detailRadius'),
+      detailMinFill: document.getElementById('detailMinFill'),
+      detailQFull: document.getElementById('detailQFull'),
+      detailQMax: document.getElementById('detailQMax'),
+      detailVL: document.getElementById('detailVL'),
+      legendWallSwatch: document.getElementById('legendWallSwatch'),
+      legendLiningItem: document.getElementById('legendLiningItem'),
+      legendSlurrySwatch: document.getElementById('legendSlurrySwatch'),
+      tableSubTitle: document.getElementById('tableSubTitle'),
+      comparisonTableBody: document.getElementById('comparisonTableBody'),
+      btnExportCsv: document.getElementById('btnExportCsv'),
+      btnPrint: document.getElementById('btnPrint'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    /**
+     * =========================================================================
+     * 核心水力计算引擎：非满管圆形管道曼宁公式 + 二分法求解
+     * =========================================================================
+     */
+
+    // 圆管非满流最大输水能力对应的圆心角 (rad)
+    const THETA_MAX_Q = 5.278;
+    const G_ACCEL = 9.81;
+
+    /**
+     * 根据圆心角 theta 计算给定净内径、糙率、坡度下的水力参数
+     * @param {number} idM 净内径 (m)
+     * @param {number} theta 圆心角 (rad), 0 < theta <= 2*PI
+     * @param {number} n 曼宁糙率系数
+     * @param {number} S 坡度 (m/m)
+     */
+    function calcManningAtTheta(idM, theta, n, S) {
+      const A = (idM * idM / 8) * (theta - Math.sin(theta));
+      const P = (idM / 2) * theta;
+      const R = P > 0 ? A / P : 0;
+      const V = R > 0 ? (1 / n) * Math.pow(R, 2 / 3) * Math.sqrt(S) : 0;
+      const Q = A * V; // m³/s
+      const fillRatio = (1 - Math.cos(theta / 2)) / 2; // h/D (0~1)
+      const T = idM * Math.sin(theta / 2); // 水面宽 (m)
+      const Fr = T > 1e-9 && A > 0 ? V / Math.sqrt(G_ACCEL * A / T) : 0;
+      return { theta, A, P, R, V, Q, fillRatio, T, Fr };
+    }
+
+    /**
+     * 采用二分法求解指定流量 Q (m³/s) 对应的非满管水力状态
+     * @param {number} idM 净内径 (m)
+     * @param {number} targetQ 目标流量 (m³/s)
+     * @param {number} n 曼宁糙率
+     * @param {number} S 坡度 (m/m)
+     */
+    function solvePartiallyFullPipe(idM, targetQ, n, S) {
+      const maxState = calcManningAtTheta(idM, THETA_MAX_Q, n, S);
+
+      // 判断是否超过非满管最大自流能力
+      if (targetQ > maxState.Q) {
+        return {
+          overloaded: true,
+          theta: 2 * Math.PI,
+          A: Math.PI * idM * idM / 4,
+          P: Math.PI * idM,
+          R: idM / 4,
+          V: targetQ / (Math.PI * idM * idM / 4),
+          Q: targetQ,
+          fillRatio: 1.0,
+          Fr: 0,
+          qMaxM3h: maxState.Q * 3600
+        };
+      }
+
+      // 在 (0, 5.278] 区间内 Q(theta) 严格单调递增，使用 60 次二分法高精度求解
+      let low = 1e-6;
+      let high = THETA_MAX_Q;
+      let mid = high / 2;
+      for (let i = 0; i < 60; i++) {
+        mid = 0.5 * (low + high);
+        const state = calcManningAtTheta(idM, mid, n, S);
+        if (state.Q < targetQ) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+
+      const finalState = calcManningAtTheta(idM, mid, n, S);
+      return {
+        ...finalState,
+        overloaded: false,
+        qMaxM3h: maxState.Q * 3600
+      };
+    }
+
+    /**
+     * 读取当前表单参数并进行安全边界限制
+     */
+    function getInputs() {
+      const classCode = el.pipeClass.value;
+      const pipeClassObj = PIPE_CLASSES[classCode];
+      const lining = pipeClassObj.hasLining ? Math.max(0, parseFloat(el.liningThickness.value) || 0) : 0;
+      const n = Math.max(0.005, parseFloat(el.manningN.value) || pipeClassObj.defaultN);
+      const slopePercent = Math.max(0.05, parseFloat(el.slopePercent.value) || 2.0);
+      const qNormal = Math.max(0.1, parseFloat(el.qNormal.value) || 100);
+      const designFactor = Math.max(1.0, parseFloat(el.designFactor.value) || 1.15);
+      const minFactor = Math.max(0.05, Math.min(1.0, parseFloat(el.minFactor.value) || 0.70));
+      const solidSg = Math.max(1.05, parseFloat(el.solidSg.value) || 2.75);
+      const durandFl = Math.max(0.1, parseFloat(el.durandFl.value) || 0.85);
+      const maxFillLimit = Math.max(10, Math.min(95, parseFloat(el.maxFillLimit.value) || 70));
+      const minVelLimit = Math.max(0.1, parseFloat(el.minVelLimit.value) || 1.2);
+      const maxVelLimit = Math.max(minVelLimit + 0.1, parseFloat(el.maxVelLimit.value) || 3.0);
+
+      return {
+        classCode,
+        pipeClassObj,
+        lining,
+        n,
+        slopePercent,
+        S: slopePercent / 100,
+        qNormal,
+        designFactor,
+        minFactor,
+        qDesignM3h: qNormal * designFactor,
+        qMinM3h: qNormal * minFactor,
+        solidSg,
+        durandFl,
+        maxFillLimit,
+        minVelLimit,
+        maxVelLimit
+      };
+    }
+
+    /**
+     * 执行全规格计算并更新界面
+     */
+    function runCalculation(preserveSelection = false) {
+      const inp = getInputs();
+
+      // 更新辅助显示数值
+      el.doubleLiningLabel.textContent = (inp.lining * 2).toFixed(1);
+      el.slopeRatioText.textContent = `1 : ${(100 / inp.slopePercent).toFixed(1).replace(/\.0$/, '')}`;
+      el.qDesignDisplay.textContent = inp.qDesignM3h.toFixed(1);
+      el.qMinDisplay.textContent = inp.qMinM3h.toFixed(1);
+      el.kpiVelLimitHint.textContent = `限值 ${inp.minVelLimit.toFixed(1)} ~ ${inp.maxVelLimit.toFixed(1)} m/s`;
+
+      // 更新管道等级元数据
+      el.pipeClassMeta.innerHTML = `
+        <div class="flex justify-between"><span>规范标准:</span><strong class="text-slate-800">${inp.pipeClassObj.standard}</strong></div>
+        <div class="flex justify-between"><span>默认糙率 n:</span><strong class="num-mono text-slate-800">${inp.pipeClassObj.defaultN.toFixed(3)}</strong></div>
+        <div class="flex justify-between"><span>规格范围:</span><strong class="num-mono text-slate-800">${inp.pipeClassObj.specs[0].label} ~ ${inp.pipeClassObj.specs[inp.pipeClassObj.specs.length - 1].label} (${inp.pipeClassObj.specs.length} 档)</strong></div>
+      `;
+
+      // 控制 R3 衬胶微调框显隐
+      if (inp.pipeClassObj.hasLining) {
+        el.liningControlBox.classList.remove('hidden');
+      } else {
+        el.liningControlBox.classList.add('hidden');
+      }
+
+      const qDesignM3s = inp.qDesignM3h / 3600;
+      const qMinM3s = inp.qMinM3h / 3600;
+
+      // 遍历当前管道等级全部规格
+      const results = inp.pipeClassObj.specs.map(spec => {
+        const netIdMm = spec.od - 2 * spec.wt - 2 * inp.lining;
+        const netIdM = netIdMm / 1000;
+
+        // 满管自流能力 (theta = 2*PI)
+        const aFull = Math.PI * netIdM * netIdM / 4;
+        const rFull = netIdM / 4;
+        const vFull = (1 / inp.n) * Math.pow(rFull, 2 / 3) * Math.sqrt(inp.S);
+        const qFullM3h = aFull * vFull * 3600;
+
+        // 设计流量与最小流量求解
+        const designState = solvePartiallyFullPipe(netIdM, qDesignM3s, inp.n, inp.S);
+        const minState = solvePartiallyFullPipe(netIdM, qMinM3s, inp.n, inp.S);
+
+        // SME Durand 临界沉降流速 V_L = F_L * sqrt(2 * g * ID * (S_s - 1))
+        const durandVL = inp.durandFl * Math.sqrt(2 * G_ACCEL * netIdM * (inp.solidSg - 1));
+
+        const fillPct = designState.fillRatio * 100;
+        const minFillPct = minState.fillRatio * 100;
+
+        // 状态判定
+        let status = '合格';
+        let statusType = 'pass'; // pass | warn | fail | overload
+        if (designState.overloaded) {
+          status = '超载/满管';
+          statusType = 'overload';
+        } else if (fillPct > inp.maxFillLimit) {
+          status = '充满度超限';
+          statusType = 'fail';
+        } else if (designState.V > inp.maxVelLimit) {
+          status = '流速超限';
+          statusType = 'fail';
+        } else if (designState.V < inp.minVelLimit) {
+          status = '流速偏低';
+          statusType = 'warn';
+        }
+
+        // 最小流量风险标识
+        const minVelBelowLimit = !minState.overloaded && minState.V < inp.minVelLimit;
+        const minVelBelowDurand = !minState.overloaded && minState.V < durandVL;
+        const designVelBelowDurand = !designState.overloaded && designState.V < durandVL;
+
+        return {
+          label: spec.label,
+          od: spec.od,
+          wt: spec.wt,
+          lining: inp.lining,
+          netIdMm,
+          netIdM,
+          qFullM3h,
+          qMaxM3h: designState.qMaxM3h,
+          design: designState,
+          min: minState,
+          fillPct,
+          minFillPct,
+          durandVL,
+          status,
+          statusType,
+          minVelBelowLimit,
+          minVelBelowDurand,
+          designVelBelowDurand,
+          isRecommended: false
+        };
+      });
+
+      // 确定推荐规格：在所有“合格”规格中，优先选择“同时满足最小流量无沉降风险的最小管径”；若无，则取“合格的最小管径”
+      const passedSpecs = results.filter(r => r.status === '合格');
+      let bestSpec = null;
+      if (passedSpecs.length > 0) {
+        const idealSpecs = passedSpecs.filter(r => !r.minVelBelowLimit && !r.minVelBelowDurand);
+        bestSpec = idealSpecs.length > 0 ? idealSpecs[0] : passedSpecs[0];
+        bestSpec.isRecommended = true;
+        recommendedSpecLabel = bestSpec.label;
+      } else {
+        recommendedSpecLabel = null;
+      }
+
+      currentResults = results;
+
+      // 确定当前高亮预览的规格
+      if (!preserveSelection || !results.some(r => r.label === selectedSpecLabel)) {
+        if (bestSpec) {
+          selectedSpecLabel = bestSpec.label;
+        } else {
+          // 若无完全合格项，选择第一个未超载且充满度最接近上限的规格
+          const nonOverload = results.find(r => !r.design.overloaded && r.fillPct <= inp.maxFillLimit) || results.find(r => !r.design.overloaded) || results[results.length - 1];
+          selectedSpecLabel = nonOverload.label;
+        }
+      }
+
+      renderTable(inp);
+      renderSelectedDetail(inp);
+    }
+
+    /**
+     * 渲染全规格对比表格
+     */
+    function renderTable(inp) {
+      el.tableSubTitle.textContent = `管道等级 ${inp.classCode} (${inp.pipeClassObj.name}) · 设计流量 ${inp.qDesignM3h.toFixed(1)} m³/h · 坡度 ${inp.slopePercent.toFixed(1)}%`;
+
+      const rowsHtml = currentResults.map(r => {
+        const isSelected = r.label === selectedSpecLabel;
+        let rowBg = 'hover:bg-slate-50';
+        if (isSelected) {
+          rowBg = 'bg-blue-50/80 hover:bg-blue-50 ring-1 ring-inset ring-blue-300';
+        } else if (r.isRecommended) {
+          rowBg = 'bg-emerald-50/40 hover:bg-emerald-50/70';
+        }
+
+        // 状态徽章样式
+        let badgeClass = '';
+        let badgeText = r.status;
+        if (r.isRecommended) {
+          badgeClass = 'bg-emerald-600 text-white font-bold shadow-xs';
+          badgeText = '★ 推荐';
+        } else if (r.status === '合格') {
+          badgeClass = 'bg-blue-100 text-blue-800 font-semibold';
+        } else if (r.status === '流速偏低') {
+          badgeClass = 'bg-amber-100 text-amber-800 font-semibold';
+        } else {
+          badgeClass = 'bg-rose-100 text-rose-800 font-semibold';
+        }
+
+        const fillText = r.design.overloaded ? '>100%' : r.fillPct.toFixed(1) + '%';
+        const fillColor = (r.design.overloaded || r.fillPct > inp.maxFillLimit) ? 'text-rose-600 font-bold' : 'text-slate-800';
+
+        const vDesText = r.design.overloaded ? '满管' : r.design.V.toFixed(2);
+        const vDesColor = (!r.design.overloaded && (r.design.V > inp.maxVelLimit || r.design.V < inp.minVelLimit)) ? 'text-rose-600 font-bold' : 'text-slate-800 font-semibold';
+
+        const vMinText = r.min.overloaded ? '满管' : r.min.V.toFixed(2);
+        const vMinWarn = (r.minVelBelowLimit || r.minVelBelowDurand) && !r.design.overloaded;
+        const vMinColor = vMinWarn ? 'text-amber-600 font-bold' : 'text-slate-700';
+
+        const frText = r.design.overloaded ? '-' : r.design.Fr.toFixed(2);
+
+        return `
+          <tr data-spec="${r.label}" class="${rowBg} cursor-pointer transition-colors">
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                ${isSelected ? '<span class="w-1.5 h-4 rounded-full bg-blue-600 inline-block"></span>' : '<span class="w-1.5 h-4 inline-block"></span>'}
+                <span>${r.label}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2.5 text-right num-mono text-slate-500 whitespace-nowrap">${r.od.toFixed(1)} / ${r.wt.toFixed(2)}</td>
+            <td class="py-2.5 px-2.5 text-right num-mono font-semibold text-slate-900 whitespace-nowrap">${r.netIdMm.toFixed(1)}</td>
+            <td class="py-2.5 px-2.5 text-right num-mono ${fillColor} whitespace-nowrap">${fillText}</td>
+            <td class="py-2.5 px-2.5 text-right num-mono ${vDesColor} whitespace-nowrap">${vDesText}</td>
+            <td class="py-2.5 px-2.5 text-right num-mono ${vMinColor} whitespace-nowrap" title="${vMinWarn ? '最小流量流速低于允许下限或Durand临界流速' : ''}">
+              ${vMinText}${vMinWarn ? ' ⚠' : ''}
+            </td>
+            <td class="py-2.5 px-2.5 text-right num-mono text-indigo-700 whitespace-nowrap">${r.durandVL.toFixed(2)}</td>
+            <td class="py-2.5 px-2.5 text-right num-mono text-slate-600 whitespace-nowrap">${frText}</td>
+            <td class="py-2.5 px-2.5 text-right num-mono text-slate-500 whitespace-nowrap">${r.qFullM3h.toFixed(0)}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded text-[11px] ${badgeClass}">${badgeText}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      el.comparisonTableBody.innerHTML = rowsHtml;
+    }
+
+    /**
+     * 渲染顶部 KPI 卡片、工程校核提示与动态 SVG 管道横截面
+     */
+    function renderSelectedDetail(inp) {
+      const r = currentResults.find(item => item.label === selectedSpecLabel);
+      if (!r) return;
+
+      // 徽章与标题
+      el.kpiTitleSpec.textContent = `${r.label} (ID ${r.netIdMm.toFixed(1)} mm)`;
+      el.kpiClassTag.textContent = `${inp.classCode} · ${inp.pipeClassObj.materialShort}`;
+
+      if (r.isRecommended) {
+        el.previewBadge.textContent = '★ 推荐规格';
+        el.previewBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200';
+      } else if (r.status === '合格') {
+        el.previewBadge.textContent = '✓ 校核合格';
+        el.previewBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-blue-100 text-blue-800 border border-blue-200';
+      } else if (r.status === '流速偏低') {
+        el.previewBadge.textContent = '⚠ 流速偏低';
+        el.previewBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-amber-100 text-amber-800 border border-amber-200';
+      } else {
+        el.previewBadge.textContent = `✕ ${r.status}`;
+        el.previewBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-rose-100 text-rose-800 border border-rose-200';
+      }
+
+      // KPI 数值
+      el.kpiNomOd.textContent = `${r.label} / ${r.od.toFixed(1)} mm`;
+      el.kpiWallLining.textContent = r.lining > 0
+        ? `壁厚 ${r.wt.toFixed(2)} mm + 衬胶 ${r.lining.toFixed(1)} mm`
+        : `壁厚 ${r.wt.toFixed(2)} mm (无衬里)`;
+
+      el.kpiNetId.textContent = `${r.netIdMm.toFixed(1)} mm`;
+      el.kpiQFull.textContent = `满管能力 ${r.qFullM3h.toFixed(0)} m³/h`;
+
+      // 充满度卡片状态
+      const fillExceeded = r.design.overloaded || r.fillPct > inp.maxFillLimit;
+      el.kpiFill.textContent = r.design.overloaded ? '超载 (>100%)' : `${r.fillPct.toFixed(1)} %`;
+      el.kpiDepth.textContent = r.design.overloaded
+        ? `超过最大自流能力 ${r.qMaxM3h.toFixed(0)} m³/h`
+        : `液深 h = ${(r.design.fillRatio * r.netIdMm).toFixed(1)} mm (上限 ${inp.maxFillLimit}%)`;
+      el.kpiFillCard.className = fillExceeded
+        ? 'rounded-lg bg-rose-50 border border-rose-300 p-3'
+        : 'rounded-lg bg-slate-50 border border-slate-200/80 p-3';
+      el.kpiFill.className = fillExceeded
+        ? 'text-base sm:text-lg font-bold num-mono text-rose-700 mt-0.5'
+        : 'text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5';
+
+      // 设计流速卡片
+      const velOut = !r.design.overloaded && (r.design.V > inp.maxVelLimit || r.design.V < inp.minVelLimit);
+      el.kpiVDesign.textContent = r.design.overloaded ? '满管承压' : `${r.design.V.toFixed(2)} m/s`;
+      el.kpiVelCard.className = velOut
+        ? 'rounded-lg bg-rose-50 border border-rose-300 p-3'
+        : 'rounded-lg bg-slate-50 border border-slate-200/80 p-3';
+      el.kpiVDesign.className = velOut
+        ? 'text-base sm:text-lg font-bold num-mono text-rose-700 mt-0.5'
+        : 'text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5';
+
+      // 最小流量流速卡片
+      const minWarn = !r.min.overloaded && (r.minVelBelowLimit || r.minVelBelowDurand);
+      el.kpiVMin.textContent = r.min.overloaded ? '满管承压' : `${r.min.V.toFixed(2)} m/s`;
+      el.kpiDurandVL.textContent = `Durand V_L = ${r.durandVL.toFixed(2)} m/s`;
+      el.kpiVMinCard.className = minWarn
+        ? 'rounded-lg bg-amber-50 border border-amber-300 p-3'
+        : 'rounded-lg bg-slate-50 border border-slate-200/80 p-3';
+      el.kpiVMin.className = minWarn
+        ? 'text-base sm:text-lg font-bold num-mono text-amber-800 mt-0.5'
+        : 'text-base sm:text-lg font-bold num-mono text-slate-900 mt-0.5';
+
+      // 弗劳德数
+      if (r.design.overloaded) {
+        el.kpiFroude.textContent = '--';
+        el.kpiFlowRegime.textContent = '满管非自由液面流';
+      } else {
+        el.kpiFroude.textContent = r.design.Fr.toFixed(2);
+        if (r.design.Fr < 0.85) {
+          el.kpiFlowRegime.textContent = '缓流 (Subcritical, 稳定)';
+        } else if (r.design.Fr <= 1.15) {
+          el.kpiFlowRegime.textContent = '临界流区 (易发生水面波动)';
+        } else {
+          el.kpiFlowRegime.textContent = '急流 (Supercritical, 注意消能)';
+        }
+      }
+
+      // 工程校核提示条
+      const alerts = [];
+      if (r.design.overloaded) {
+        alerts.push({
+          type: 'error',
+          text: `设计流量 (${inp.qDesignM3h.toFixed(1)} m³/h) 已超过该管径最大自流能力 (${r.qMaxM3h.toFixed(0)} m³/h)，将发生满管憋压或上游溢流箱冒槽，请增大管径或加大坡度。`
+        });
+      } else {
+        if (r.fillPct > inp.maxFillLimit) {
+          alerts.push({
+            type: 'error',
+            text: `设计充满度 (${r.fillPct.toFixed(1)}%) 超过允许上限 (${inp.maxFillLimit}%)，上部排气空间不足，存在气阻风险。`
+          });
+        }
+        if (r.design.V > inp.maxVelLimit) {
+          alerts.push({
+            type: 'error',
+            text: `设计流速 (${r.design.V.toFixed(2)} m/s) 超过耐磨上限 (${inp.maxVelLimit.toFixed(1)} m/s)，可能导致衬胶/管壁冲刷加剧，建议适当调缓坡度。`
+          });
+        }
+        if (r.design.V < inp.minVelLimit) {
+          alerts.push({
+            type: 'warn',
+            text: `设计流速 (${r.design.V.toFixed(2)} m/s) 低于最小允许流速 (${inp.minVelLimit.toFixed(1)} m/s)，存在矿砂沉积风险。`
+          });
+        }
+        if (r.designVelBelowDurand) {
+          alerts.push({
+            type: 'warn',
+            text: `设计流速 (${r.design.V.toFixed(2)} m/s) 低于 SME Durand 参考临界沉降流速 (${r.durandVL.toFixed(2)} m/s)，建议提高坡度或核实矿浆细度。`
+          });
+        }
+        if (r.minVelBelowLimit || r.minVelBelowDurand) {
+          alerts.push({
+            type: 'warn',
+            text: `低负荷预警：最小操作流量 (${inp.qMinM3h.toFixed(1)} m³/h) 下流速降至 ${r.min.V.toFixed(2)} m/s（低于 ${r.minVelBelowDurand ? 'Durand 临界流速 ' + r.durandVL.toFixed(2) + ' m/s' : '允许下限 ' + inp.minVelLimit.toFixed(1) + ' m/s'}），低负荷运行需注意防淤积或补水冲洗。`
+          });
+        }
+      }
+
+      if (alerts.length === 0) {
+        alerts.push({
+          type: 'ok',
+          text: `全面通过校核：设计充满度 (${r.fillPct.toFixed(1)}% ≤ ${inp.maxFillLimit}%)、设计流速 (${r.design.V.toFixed(2)} m/s) 及最小流量防沉降流速 (${r.min.V.toFixed(2)} m/s ≥ V_L ${r.durandVL.toFixed(2)} m/s) 均满足 Lycopodium EDB 要求。`
+        });
+      }
+
+      el.alertContainer.innerHTML = alerts.map(a => {
+        const styleMap = {
+          ok: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+          warn: 'bg-amber-50 border-amber-200 text-amber-900',
+          error: 'bg-rose-50 border-rose-200 text-rose-800'
+        };
+        const iconMap = {
+          ok: '✓',
+          warn: '⚠',
+          error: '✕'
+        };
+        return `<div class="rounded-lg border px-3 py-2 text-xs leading-relaxed flex items-start gap-2 ${styleMap[a.type]}"><span class="font-bold shrink-0">${iconMap[a.type]}</span><span>${a.text}</span></div>`;
+      }).join('');
+
+      // 右侧明细参数
+      el.detailMaterial.textContent = inp.pipeClassObj.materialShort;
+      el.detailTheta.textContent = r.design.overloaded ? '2π rad (满管)' : `${r.design.theta.toFixed(3)} rad (${(r.design.theta * 180 / Math.PI).toFixed(1)}°)`;
+      el.detailArea.textContent = `${r.design.A.toFixed(4)} m²`;
+      el.detailRadius.textContent = `${(r.design.R * 1000).toFixed(1)} mm`;
+      el.detailMinFill.textContent = r.min.overloaded ? '>100%' : `${r.minFillPct.toFixed(1)} %`;
+      el.detailQFull.textContent = `${r.qFullM3h.toFixed(1)} m³/h`;
+      el.detailQMax.textContent = `${r.qMaxM3h.toFixed(1)} m³/h`;
+      el.detailVL.textContent = `${r.durandVL.toFixed(2)} m/s`;
+
+      // 图例颜色同步
+      el.legendWallSwatch.style.backgroundColor = inp.pipeClassObj.wallColor;
+      el.legendLiningItem.style.display = r.lining > 0 ? 'inline-flex' : 'none';
+      el.legendSlurrySwatch.style.backgroundColor = fillExceeded ? '#ef4444' : '#d97706';
+
+      // 绘制动态 SVG 横截面
+      renderPipeCrossSectionSvg(r, inp);
+    }
+
+    /**
+     * 渲染动态管道横截面 SVG
+     */
+    function renderPipeCrossSectionSvg(r, inp) {
+      const cx = 175;
+      const cy = 135;
+      const R_outer = 96; // 外径像素半径
+
+      // 按实际几何比例计算像素半径，同时保证壁厚/衬里在视觉上最小可见 (至少 3.5px)
+      const scale = R_outer / (r.od / 2);
+      const wtPx = Math.max(4, r.wt * scale);
+      const liningPx = r.lining > 0 ? Math.max(3.5, r.lining * scale) : 0;
+      const R_steelInner = R_outer - wtPx;
+      const R_netInner = Math.max(12, R_steelInner - liningPx);
+
+      const fillRatio = r.design.overloaded ? 1.0 : r.design.fillRatio;
+      const minFillRatio = r.min.overloaded ? 1.0 : r.min.fillRatio;
+      const limitFillRatio = inp.maxFillLimit / 100;
+
+      // 液面 Y 坐标（SVG Y 轴向下，管底为 cy + R_netInner）
+      const yBottom = cy + R_netInner;
+      const yTop = cy - R_netInner;
+      const yDesignLiquid = yBottom - fillRatio * (2 * R_netInner);
+      const yMinLiquid = yBottom - minFillRatio * (2 * R_netInner);
+      const yLimitLine = yBottom - limitFillRatio * (2 * R_netInner);
+
+      const fillExceeded = r.design.overloaded || r.fillPct > inp.maxFillLimit;
+      const slurryFillColor = fillExceeded ? '#ef4444' : '#d97706';
+      const slurrySurfaceColor = fillExceeded ? '#b91c1c' : '#92400e';
+
+      // 计算充满度上限虚线与内圆的交点 X 范围
+      const dyLimit = Math.abs(yLimitLine - cy);
+      const halfChordLimit = dyLimit < R_netInner ? Math.sqrt(R_netInner * R_netInner - dyLimit * dyLimit) : 0;
+
+      const dyMin = Math.abs(yMinLiquid - cy);
+      const halfChordMin = dyMin < R_netInner ? Math.sqrt(R_netInner * R_netInner - dyMin * dyMin) : 0;
+
+      const hDesignMm = (fillRatio * r.netIdMm).toFixed(1);
+
+      el.pipeSvg.innerHTML = `
+        <defs>
+          <clipPath id="netInnerClip">
+            <circle cx="${cx}" cy="${cy}" r="${R_netInner}" />
+          </clipPath>
+          <linearGradient id="slurryGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${slurryFillColor}" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="${slurryFillColor}" stop-opacity="0.92" />
+          </linearGradient>
+        </defs>
+
+        <!-- 背景辅助十字中心线 -->
+        <line x1="${cx - R_outer - 16}" y1="${cy}" x2="${cx + R_outer + 16}" y2="${cy}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3" />
+        <line x1="${cx}" y1="${cy - R_outer - 16}" x2="${cx}" y2="${cy + R_outer + 16}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3" />
+
+        <!-- 1. 外管壁 (钢 / HDPE / 不锈钢) -->
+        <circle cx="${cx}" cy="${cy}" r="${R_outer}" fill="${inp.pipeClassObj.wallColor}" stroke="${inp.pipeClassObj.wallStroke}" stroke-width="1.5" />
+
+        <!-- 2. 橡胶衬里层 (仅 R3 显示) -->
+        ${r.lining > 0 ? `<circle cx="${cx}" cy="${cy}" r="${R_steelInner}" fill="#27272a" stroke="#18181b" stroke-width="0.8" />` : ''}
+
+        <!-- 3. 管道净内空腔 (白色底) -->
+        <circle cx="${cx}" cy="${cy}" r="${R_netInner}" fill="#ffffff" stroke="#94a3b8" stroke-width="1" />
+
+        <!-- 4. 设计矿浆液面填充 -->
+        <g clip-path="url(#netInnerClip)">
+          <rect x="${cx - R_netInner}" y="${yDesignLiquid}" width="${2 * R_netInner}" height="${yBottom - yDesignLiquid + 2}" fill="url(#slurryGrad)" />
+          <!-- 设计液面线 -->
+          ${fillRatio < 0.995 ? `<line x1="${cx - R_netInner}" y1="${yDesignLiquid}" x2="${cx + R_netInner}" y2="${yDesignLiquid}" stroke="${slurrySurfaceColor}" stroke-width="2" />` : ''}
+          <!-- 最小流量液面参考线 -->
+          ${!r.min.overloaded && minFillRatio < fillRatio - 0.03 ? `
+            <line x1="${cx - halfChordMin}" y1="${yMinLiquid}" x2="${cx + halfChordMin}" y2="${yMinLiquid}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.85" />
+          ` : ''}
+        </g>
+
+        <!-- 5. 最大允许充满度上限虚线 -->
+        ${halfChordLimit > 5 ? `
+          <line x1="${cx - halfChordLimit - 6}" y1="${yLimitLine}" x2="${cx + halfChordLimit + 18}" y2="${yLimitLine}" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="4 3" />
+          <text x="${cx + halfChordLimit + 21}" y="${yLimitLine + 3.5}" font-size="10" font-family="JetBrains Mono, monospace" font-weight="600" fill="#dc2626">${inp.maxFillLimit}%上限</text>
+        ` : ''}
+
+        <!-- 6. 顶部外径 OD 尺寸标注 -->
+        <line x1="${cx - R_outer}" y1="${cy - R_outer - 14}" x2="${cx + R_outer}" y2="${cy - R_outer - 14}" stroke="#334155" stroke-width="1.1" />
+        <line x1="${cx - R_outer}" y1="${cy - R_outer - 18}" x2="${cx - R_outer}" y2="${cy - R_outer - 8}" stroke="#334155" stroke-width="1.1" />
+        <line x1="${cx + R_outer}" y1="${cy - R_outer - 18}" x2="${cx + R_outer}" y2="${cy - R_outer - 8}" stroke="#334155" stroke-width="1.1" />
+        <rect x="${cx - 46}" y="${cy - R_outer - 23}" width="92" height="15" rx="3" fill="#f8fafc" />
+        <text x="${cx}" y="${cy - R_outer - 12}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="#0f172a">OD ${r.od.toFixed(1)} mm</text>
+
+        <!-- 7. 底部净内径 ID 尺寸标注 -->
+        <line x1="${cx - R_netInner}" y1="${cy + R_outer + 15}" x2="${cx + R_netInner}" y2="${cy + R_outer + 15}" stroke="#1d4ed8" stroke-width="1.2" />
+        <line x1="${cx - R_netInner}" y1="${cy + R_outer + 10}" x2="${cx - R_netInner}" y2="${cy + R_outer + 20}" stroke="#1d4ed8" stroke-width="1.2" />
+        <line x1="${cx + R_netInner}" y1="${cy + R_outer + 10}" x2="${cx + R_netInner}" y2="${cy + R_outer + 20}" stroke="#1d4ed8" stroke-width="1.2" />
+        <rect x="${cx - 48}" y="${cy + R_outer + 7}" width="96" height="15" rx="3" fill="#eff6ff" />
+        <text x="${cx}" y="${cy + R_outer + 18}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="#1d4ed8">ID ${r.netIdMm.toFixed(1)} mm</text>
+
+        <!-- 8. 左侧液深 h 垂直标注 -->
+        <line x1="${cx - R_outer - 18}" y1="${yDesignLiquid}" x2="${cx - R_outer - 18}" y2="${yBottom}" stroke="${slurrySurfaceColor}" stroke-width="1.4" />
+        <line x1="${cx - R_outer - 23}" y1="${yDesignLiquid}" x2="${cx - R_outer - 12}" y2="${yDesignLiquid}" stroke="${slurrySurfaceColor}" stroke-width="1.2" />
+        <line x1="${cx - R_outer - 23}" y1="${yBottom}" x2="${cx - R_outer - 12}" y2="${yBottom}" stroke="${slurrySurfaceColor}" stroke-width="1.2" />
+        <text x="${cx - R_outer - 24}" y="${(yDesignLiquid + yBottom) / 2 - 2}" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700" fill="${slurrySurfaceColor}">h=${hDesignMm}</text>
+        <text x="${cx - R_outer - 24}" y="${(yDesignLiquid + yBottom) / 2 + 10}" text-anchor="end" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#64748b">${r.design.overloaded ? '>100%' : r.fillPct.toFixed(1) + '%'}</text>
+
+        <!-- 9. 右侧衬胶厚度指示 (仅 R3) -->
+        ${r.lining > 0 ? `
+          <line x1="${cx + R_netInner + liningPx / 2}" y1="${cy + 38}" x2="${cx + R_outer + 16}" y2="${cy + 58}" stroke="#18181b" stroke-width="1" />
+          <circle cx="${cx + R_netInner + liningPx / 2}" cy="${cy + 38}" r="2.2" fill="#f59e0b" />
+          <text x="${cx + R_outer + 19}" y="${cy + 57}" font-size="10" font-family="Inter, sans-serif" font-weight="600" fill="#18181b">橡胶衬里</text>
+          <text x="${cx + R_outer + 19}" y="${cy + 69}" font-size="10" font-family="JetBrains Mono, monospace" fill="#52525b">${r.lining.toFixed(1)} mm (×2)</text>
+        ` : ''}
+
+        <!-- 10. 管内中心文字标注 -->
+        ${fillRatio < 0.85 ? `
+          <text x="${cx}" y="${Math.min(yDesignLiquid - 10, cy - 10)}" text-anchor="middle" font-size="10" font-family="Inter, sans-serif" font-weight="600" fill="#64748b">气相排气空间</text>
+        ` : ''}
+        ${fillRatio > 0.22 ? `
+          <text x="${cx}" y="${(yDesignLiquid + yBottom) / 2 + 4}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" fill="#ffffff">
+            h/D = ${r.design.overloaded ? '满管' : r.fillPct.toFixed(1) + '%'}
+          </text>
+        ` : ''}
+      `;
+    }
+
+    /**
+     * 导出 CSV 计算书 (带 UTF-8 BOM 防止 Excel 乱码)
+     */
+    function exportCsvReport() {
+      const inp = getInputs();
+      const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+
+      const lines = [
+        ['Akyem 项目矿浆自流管管径选型计算书'],
+        ['设计依据', 'Lycopodium 1267-EDB-008 Rev 3 & 1267-PS-001 Rev 5'],
+        ['生成时间', nowStr],
+        [],
+        ['一、输入参数与校核标准'],
+        ['管道等级', `${inp.classCode} - ${inp.pipeClassObj.name} (${inp.pipeClassObj.standard})`],
+        ['单侧衬里厚度 (mm)', inp.lining.toFixed(1), '曼宁糙率 n', inp.n.toFixed(3)],
+        ['敷设坡度 S (%)', inp.slopePercent.toFixed(2), '等效坡比', `1:${(100 / inp.slopePercent).toFixed(1)}`],
+        ['正常流量 Q_normal (m³/h)', inp.qNormal.toFixed(1), '设计流量 Q_design (m³/h)', inp.qDesignM3h.toFixed(1)],
+        ['最小流量 Q_min (m³/h)', inp.qMinM3h.toFixed(1), '矿石真比重 S_s', inp.solidSg.toFixed(2)],
+        ['Durand 系数 F_L', inp.durandFl.toFixed(2), '最大允许充满度 (%)', inp.maxFillLimit.toFixed(1)],
+        ['允许流速范围 (m/s)', `${inp.minVelLimit.toFixed(1)} ~ ${inp.maxVelLimit.toFixed(1)}`, '推荐规格', recommendedSpecLabel || '无完全合格规格'],
+        [],
+        ['二、全规格水力计算对比明细'],
+        ['公称规格', '外径 OD (mm)', '壁厚 WT (mm)', '衬里 (mm)', '净内径 ID (mm)', '设计充满度 h/D (%)', '设计液深 h (mm)', '设计流速 V_des (m/s)', '最小流量充满度 (%)', '最小流量流速 V_min (m/s)', 'Durand 临界流速 V_L (m/s)', '设计弗劳德数 Fr', '满管自流能力 Q_full (m³/h)', '校核结论']
+      ];
+
+      currentResults.forEach(r => {
+        const statusLabel = r.isRecommended ? '★ 推荐' : r.status;
+        lines.push([
+          r.label,
+          r.od.toFixed(1),
+          r.wt.toFixed(2),
+          r.lining.toFixed(1),
+          r.netIdMm.toFixed(1),
+          r.design.overloaded ? '超载(>100%)' : r.fillPct.toFixed(2),
+          r.design.overloaded ? r.netIdMm.toFixed(1) : (r.design.fillRatio * r.netIdMm).toFixed(1),
+          r.design.overloaded ? '满管' : r.design.V.toFixed(3),
+          r.min.overloaded ? '超载(>100%)' : r.minFillPct.toFixed(2),
+          r.min.overloaded ? '满管' : r.min.V.toFixed(3),
+          r.durandVL.toFixed(3),
+          r.design.overloaded ? '-' : r.design.Fr.toFixed(3),
+          r.qFullM3h.toFixed(1),
+          statusLabel
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + lines.map(row =>
+        row.map(cell => {
+          const str = String(cell ?? '');
+          return (str.includes(',') || str.includes('"') || str.includes('\n'))
+            ? `"${str.replace(/"/g, '""')}"`
+            : str;
+        }).join(',')
+      ).join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Akyem_Gravity_Slurry_Sizing_${inp.classCode}_${Math.round(inp.qDesignM3h)}m3h.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`已导出 CSV 计算书 (${inp.classCode})`);
+    }
+
+    /**
+     * 轻量级 Toast 提示
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toastMessage.textContent = msg;
+      el.toast.classList.remove('translate-y-16', 'opacity-0');
+      el.toast.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('translate-y-16', 'opacity-0');
+        el.toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2600);
+    }
+
+    /**
+     * =========================================================================
+     * 事件绑定与初始化
+     * =========================================================================
+     */
+
+    // 管道等级变更时自动填充默认糙率与衬胶厚度
+    el.pipeClass.addEventListener('change', () => {
+      const cls = PIPE_CLASSES[el.pipeClass.value];
+      el.manningN.value = cls.defaultN.toFixed(3);
+      if (cls.hasLining) {
+        el.liningThickness.value = cls.defaultLining;
+      }
+      runCalculation(false);
+    });
+
+    // R3 衬胶快捷按钮
+    document.querySelectorAll('.lining-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        el.liningThickness.value = btn.dataset.lining;
+        runCalculation(true);
+      });
+    });
+
+    // 工况快捷预设按钮
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        el.pipeClass.value = p.pipeClass;
+        const cls = PIPE_CLASSES[p.pipeClass];
+        el.manningN.value = cls.defaultN.toFixed(3);
+        if (cls.hasLining) {
+          el.liningThickness.value = p.liningThickness;
+        }
+        el.qNormal.value = p.qNormal;
+        el.designFactor.value = p.designFactor;
+        el.minFactor.value = p.minFactor;
+        el.slopePercent.value = p.slopePercent;
+        el.solidSg.value = p.solidSg;
+        el.durandFl.value = p.durandFl;
+        runCalculation(false);
+        showToast(`已载入工况预设：${p.name}`);
+      });
+    });
+
+    // 所有数值输入框实时触发计算
+    [
+      el.liningThickness, el.manningN, el.slopePercent,
+      el.qNormal, el.designFactor, el.minFactor,
+      el.solidSg, el.durandFl,
+      el.maxFillLimit, el.minVelLimit, el.maxVelLimit
+    ].forEach(input => {
+      input.addEventListener('input', () => runCalculation(true));
+    });
+
+    // 表格行点击切换截面预览
+    el.comparisonTableBody.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-spec]');
+      if (!tr) return;
+      selectedSpecLabel = tr.dataset.spec;
+      const inp = getInputs();
+      renderTable(inp);
+      renderSelectedDetail(inp);
+    });
+
+    // 导出 CSV 与打印按钮
+    el.btnExportCsv.addEventListener('click', exportCsvReport);
+    el.btnPrint.addEventListener('click', () => window.print());
+
+    // 初始运行默认工况（旋流器溢流总管）
+    runCalculation(false);
+  </script>
+</body>
+</html>
