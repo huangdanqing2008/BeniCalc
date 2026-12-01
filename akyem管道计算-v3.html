@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akyem 选矿厂管道选型与管径自动计算工具 | 1267-EDB-008 & 1267-PS-001</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            industrial: {
+              950: '#0b1120',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自定义滚动条与细微工业质感 */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- 顶部工业风格导航栏 -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-lg sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shrink-0">
+          <!-- 工业管道图标 SVG -->
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h10a4 4 0 014 4v6M4 11h10M14 17h6M4 5v8M18 17v2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">选矿厂管道选型与管径自动计算系统</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">AKYEM STAGE 5</span>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPM V8i Ready</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            依据规范：<span class="font-mono text-slate-300">1267-EDB-008 Rev 3</span> (机械与管道设计基准) &amp; <span class="font-mono text-slate-300">1267-PS-001 Rev 5</span> (管道材料供应规范)
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <button id="btnResetDemo" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          载入典型矿浆算例
+        </button>
+        <a href="#sizing-list-section" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition flex items-center gap-1.5">
+          <span>选型清单</span>
+          <span id="headerListCount" class="px-1.5 py-0.2 rounded bg-slate-950/20 font-mono text-[11px]">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast 提示容器（替代 alert） -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- OpenPlant V8i 导入说明弹窗 -->
+  <div id="opmGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Bentley OpenPlant Modeler V8i 管线表导入指南
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">适配 OpenPlant V8i (SS5 / SS6) Pipeline Manager CSV / Excel 导入规范</p>
+        </div>
+        <button id="btnCloseOpmModal" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-700 leading-relaxed">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-emerald-950">
+          <div class="font-bold mb-1">导出文件已针对 OpenPlant V8i 做的兼容性处理：</div>
+          <ul class="list-disc list-inside space-y-1">
+            <li>表头全部采用 <b>OpenPlant ECProperty 标准英文列名</b>（无空格、无中文），可直接映射至 <code class="font-mono bg-emerald-100 px-1 rounded">PIPING_NETWORK_SYSTEM</code> 类。</li>
+            <li>所有数值列（<code class="font-mono">NOMINAL_DIAMETER</code>、压力、温度、流量、流速）均为<b>纯数字</b>，不混入单位后缀（如 DN / kPa / °C），避免 OPM V8i 解析报错。</li>
+            <li><code class="font-mono">SPECIFICATION</code> 直接输出 Akyem 等级代码（如 <code class="font-mono">R3</code>、<code class="font-mono">B2</code>、<code class="font-mono">P2</code>），与 OpenPlant 项目 Spec（<code class="font-mono">.mdb</code>）名称一一对应。</li>
+            <li>已完整包含 <code class="font-mono">FROM</code> / <code class="font-mono">TO</code> 起止点字段及 <code class="font-mono">UNIT</code>（工段/区域号）。</li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="font-bold text-slate-900 mb-2">核心字段映射对照表 (CSV 列 → OpenPlant V8i ECProperty)</div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2 px-3 font-mono font-semibold">CSV 列名</th>
+                  <th class="py-2 px-3 font-semibold">OPM V8i 目标属性 / 用途</th>
+                  <th class="py-2 px-3 font-mono">示例值</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">NAME</td><td class="py-1.5 px-3">管道主位号 (Pipeline Name / Key)</td><td class="py-1.5 px-3 font-mono">200-SL-R3-001</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">UNIT</td><td class="py-1.5 px-3">区域/工段号 (Associated Unit)</td><td class="py-1.5 px-3 font-mono">310</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">SERVICE</td><td class="py-1.5 px-3">介质代号 (Associated Service)</td><td class="py-1.5 px-3 font-mono">SL</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">NUMBER</td><td class="py-1.5 px-3">管道顺序号 (Line Number)</td><td class="py-1.5 px-3 font-mono">001</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">SPECIFICATION</td><td class="py-1.5 px-3">管道材料等级 (Spec)</td><td class="py-1.5 px-3 font-mono">R3</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">NOMINAL_DIAMETER</td><td class="py-1.5 px-3">公称管径 (Metric mm 纯数字)</td><td class="py-1.5 px-3 font-mono">200</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">INSULATION</td><td class="py-1.5 px-3">保温/防烫代号 (TI / PP / 空)</td><td class="py-1.5 px-3 font-mono">TI</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">FROM / TO</td><td class="py-1.5 px-3">起点 / 终点设备或接口</td><td class="py-1.5 px-3 font-mono">310-PP-001 / 310-CY-001</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">OPERATING_PRESSURE</td><td class="py-1.5 px-3">操作压力 (kPa 纯数字)</td><td class="py-1.5 px-3 font-mono">1000</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">DESIGN_PRESSURE</td><td class="py-1.5 px-3">设计/额定压力 (kPa 纯数字)</td><td class="py-1.5 px-3 font-mono">1400</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">TEST_PRESSURE</td><td class="py-1.5 px-3">水压试验压力 (kPa 纯数字)</td><td class="py-1.5 px-3 font-mono">2100</td></tr>
+                <tr><td class="py-1.5 px-3 font-mono font-semibold text-slate-900">DESIGN_TEMPERATURE</td><td class="py-1.5 px-3">最高设计温度 (°C 纯数字)</td><td class="py-1.5 px-3 font-mono">40</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="font-bold text-slate-900 mb-1.5">在 OpenPlant Modeler V8i 中的导入步骤：</div>
+          <ol class="list-decimal list-inside space-y-1.5">
+            <li>在 OPM V8i 中打开目标 DGN 模型，确认项目工作空间（Workspace）已加载对应的 <b>Spec 数据库</b>（如 <code class="font-mono">R3.mdb</code>、<code class="font-mono">B2.mdb</code>）且已定义相应的 <code class="font-mono">UNIT</code> 与 <code class="font-mono">SERVICE</code>。</li>
+            <li>打开 <b>Pipeline Manager</b>（或在菜单栏点击 <b>Piping → Pipeline Manager</b>），点击工具栏的 <b>Import（导入）</b> 按钮，选择导出的 <code class="font-mono">*_OpenPlant_V8i.csv</code> 文件（若 OPM V8i 配置为读取 Excel，可直接用 Excel 另存为 <code class="font-mono">.xls/.xlsx</code> 后导入）。</li>
+            <li>在导入映射界面中，确认 <code class="font-mono">PIPING_NETWORK_SYSTEM</code> 的字段与 CSV 列名一一对应（若项目 Schema 中起止点属性命名为 <code class="font-mono">FROM_LOCATION</code>/<code class="font-mono">TO_LOCATION</code> 或 <code class="font-mono">START_POINT</code>/<code class="font-mono">END_POINT</code>，在映射表中勾选对应即可）。</li>
+            <li>点击导入完成后，可在 Pipeline Manager 中直接选中新建的管线，切换为 Active Pipeline 开始三维配管。</li>
+          </ol>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btnCloseOpmModalFooter" type="button" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+          我知道了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主工作区 -->
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左侧：参数输入与工况配置区 (4列) -->
+      <section class="lg:col-span-4 space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="bg-slate-900 px-5 py-3.5 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              工艺参数输入 (Process Inputs)
+            </h2>
+            <span class="text-[11px] font-mono text-slate-400">SI Units (AS 1000)</span>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- 1. 流体类型选择 -->
+            <div>
+              <label for="fluidSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                1. 流体类型 (Pipeline Contents)
+              </label>
+              <select id="fluidSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-none transition">
+                <!-- JS 动态填充 5 大类 35 种流体 -->
+              </select>
+              <div id="fluidMetaBar" class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <!-- 动态显示流体工作压力与分类 -->
+              </div>
+            </div>
+
+            <!-- 2. 管段/工况类型选择 -->
+            <div>
+              <label for="dutySelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                2. 管段/工况类型 (Service Duty)
+              </label>
+              <select id="dutySelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-none transition">
+                <!-- JS 根据流体大类动态更新 -->
+              </select>
+
+              <!-- 自定义流速上下限开关 -->
+              <div class="mt-2.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-700">规范推荐流速范围 (EDB-008 §11.3)</span>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input id="customVelToggle" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                    <span class="text-xs font-medium text-amber-700">自定义微调</span>
+                  </label>
+                </div>
+                <div class="mt-2 grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-slate-500 mb-1">最小流速 V_min (m/s)</label>
+                    <input id="velMinInput" type="number" step="0.05" min="0.1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono bg-white disabled:bg-slate-100 disabled:text-slate-600 focus:border-amber-500 outline-none" disabled />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-500 mb-1">最大流速 V_max (m/s)</label>
+                    <input id="velMaxInput" type="number" step="0.05" min="0.1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono bg-white disabled:bg-slate-100 disabled:text-slate-600 focus:border-amber-500 outline-none" disabled />
+                  </div>
+                </div>
+                <p id="velNoteText" class="text-[11px] text-slate-500 mt-1.5 hidden"></p>
+              </div>
+            </div>
+
+            <!-- 3. 流量输入与单位 -->
+            <div>
+              <label for="flowInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                3. 正常工艺流量 (Normal Process Flow)
+              </label>
+              <div class="flex gap-2">
+                <input id="flowInput" type="number" step="any" min="0.001" value="500" placeholder="输入流量数值" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-mono font-semibold text-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition" />
+                <select id="flowUnitSelect" class="w-32 sm:w-36 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2.5 text-sm font-mono font-medium text-slate-800 focus:border-amber-500 focus:bg-white outline-none">
+                  <!-- JS 动态填充液体/气体单位 -->
+                </select>
+              </div>
+
+              <!-- 气体标况换算参数区（选择 Nm³/min 或 Nm³/h 时显示） -->
+              <div id="gasConditionBox" class="hidden mt-3 bg-sky-50/80 border border-sky-200 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-sky-900">气体工况折算参数 (理想气体定律)</span>
+                  <span class="text-[10px] font-mono text-sky-700 bg-sky-100 px-1.5 py-0.5 rounded">Nm³ → m³(实际)</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-sky-800 mb-1">操作表压 P_g (kPa g)</label>
+                    <input id="gasPressInput" type="number" step="10" min="0" value="770" class="w-full rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-sky-500 outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-sky-800 mb-1">介质温度 T (°C)</label>
+                    <input id="gasTempInput" type="number" step="1" min="-40" max="200" value="25" class="w-full rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-sky-500 outline-none" />
+                  </div>
+                </div>
+                <div id="gasConvertedReadout" class="text-[11px] font-mono text-sky-900 bg-white/80 rounded-lg px-2.5 py-1.5 border border-sky-200/80">
+                  实际工况体积流量: -- m³/h
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. 设计流量系数切换 (EDB-008 §6.1) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                  4. 选径基准流量 (EDB-008 §6.1)
+                </label>
+                <span class="text-[11px] text-slate-500">同步校核 0.8×/1.0×/1.2×</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                <button type="button" data-factor="1.0" class="factor-btn py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer">
+                  1.0× 正常流量 (Normal)
+                </button>
+                <button type="button" data-factor="1.2" class="factor-btn py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer">
+                  1.2× 设计最大 (Max)
+                </button>
+              </div>
+            </div>
+
+            <!-- 5. 管道材料等级切换 (Appendix A) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                  5. 管道材料等级 (Material Class)
+                </label>
+                <span class="text-[11px] text-slate-500">来自 PS-001 Appendix A</span>
+              </div>
+              <div id="classButtonGroup" class="flex flex-wrap gap-2">
+                <!-- JS 动态渲染允许的材料等级按钮 -->
+              </div>
+              <div id="classNoteAlert" class="hidden mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              </div>
+            </div>
+
+            <!-- 6. HDPE 地上/埋地安装切换 (仅 P2/P3/P4 显示) -->
+            <div id="hdpeInstallBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-800">HDPE 敷设方式 (ISO 4427 @ 35°C)</span>
+                <span id="hdpeAutoPnBadge" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-mono text-xs font-bold border border-amber-300">PN6.3</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 p-1 bg-white rounded-lg border border-slate-200">
+                <button type="button" data-install="aboveground" class="install-btn py-1.5 px-2.5 rounded-md text-xs font-semibold transition cursor-pointer">
+                  地上安装 (Aboveground)
+                </button>
+                <button type="button" data-install="underground" class="install-btn py-1.5 px-2.5 rounded-md text-xs font-semibold transition cursor-pointer">
+                  埋地安装 (Underground)
+                </button>
+              </div>
+              <p id="hdpeDerateHint" class="text-[11px] text-slate-600 leading-relaxed"></p>
+            </div>
+
+            <!-- 7. 管道位号与起止点配置 (PS-001 §3.1 & OpenPlant V8i) -->
+            <div class="pt-2 border-t border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                  6. 管道位号与起止点 (Line Tag &amp; From/To)
+                </label>
+                <button id="btnSwapFromTo" type="button" title="互换起点与终点" class="text-[11px] font-medium text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                  </svg>
+                  互换起止点
+                </button>
+              </div>
+
+              <!-- From / To 输入 -->
+              <div class="grid grid-cols-1 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div>
+                  <label for="fromInput" class="block text-[11px] font-medium text-slate-600 mb-1">起点 (From — 源设备/管线/接口)</label>
+                  <input id="fromInput" type="text" placeholder="例如: 310-PP-001 (磨机排矿泵)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                </div>
+                <div>
+                  <label for="toInput" class="block text-[11px] font-medium text-slate-600 mb-1">终点 (To — 目标设备/管线/接口)</label>
+                  <input id="toInput" type="text" placeholder="例如: 310-CY-001 (旋流器给料箱)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none" />
+                </div>
+              </div>
+
+              <!-- 区域/工段 + 顺序号 + 保温后缀 -->
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label for="unitInput" class="block text-[11px] text-slate-500 mb-1">工段号 (Unit)</label>
+                  <input id="unitInput" type="text" value="310" maxlength="10" placeholder="如 310" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-amber-500 outline-none" />
+                </div>
+                <div>
+                  <label for="lineSeqInput" class="block text-[11px] text-slate-500 mb-1">顺序号 (No.)</label>
+                  <input id="lineSeqInput" type="text" value="001" maxlength="6" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono text-slate-900 focus:border-amber-500 outline-none" />
+                </div>
+                <div>
+                  <label for="lineSuffixSelect" class="block text-[11px] text-slate-500 mb-1">保温/防护</label>
+                  <select id="lineSuffixSelect" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono text-slate-900 bg-white focus:border-amber-500 outline-none">
+                    <option value="">无</option>
+                    <option value="TI">TI 保温</option>
+                    <option value="PP">PP 防烫</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 加入选型清单按钮 -->
+            <button id="btnAddToList" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-slate-900/15 flex items-center justify-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>加入下方选型清单 (Add to Line List)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：实时计算结果与规范详情区 (8列) -->
+      <section class="lg:col-span-8 space-y-5">
+
+        <!-- 核心结果大卡片 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <!-- 顶部深色结果横幅 -->
+          <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800 px-5 sm:px-6 py-5 text-white">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">推荐管道选型结果</span>
+                  <span id="manualOverrideBadge" class="hidden px-2 py-0.5 text-[11px] font-semibold rounded-md bg-amber-500 text-slate-950">手动试算管径</span>
+                  <button id="btnResetAutoSize" type="button" class="hidden text-[11px] underline text-amber-300 hover:text-amber-200 cursor-pointer">恢复自动推荐</button>
+                </div>
+                <div class="mt-1.5 flex items-baseline gap-3 flex-wrap">
+                  <span id="resPipeSize" class="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-amber-400">DN200</span>
+                  <span id="resPipeId" class="text-sm font-mono text-slate-300">实际内径 ID: 190.7 mm</span>
+                </div>
+              </div>
+              <div class="sm:text-right">
+                <div class="text-[11px] text-slate-400 uppercase tracking-wider">规范管道位号示例 (Line Number)</div>
+                <div class="mt-1 inline-flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-xl px-3.5 py-1.5">
+                  <span id="resLineTag" class="font-mono text-base sm:text-lg font-bold text-white tracking-wide">200-SL-R3-001</span>
+                  <button id="btnCopyTag" type="button" title="复制位号" class="text-slate-400 hover:text-amber-400 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 起止点预览条 (From -> To) -->
+            <div id="resRouteBar" class="mt-3.5 px-3.5 py-2 rounded-xl bg-slate-800/60 border border-slate-700/70 flex flex-wrap items-center gap-2 text-xs text-slate-200">
+              <span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 font-mono text-[10px]">ROUTE</span>
+              <span class="text-slate-400">From:</span>
+              <span id="resFromText" class="font-medium text-white">--</span>
+              <span class="text-amber-400 font-bold">→</span>
+              <span class="text-slate-400">To:</span>
+              <span id="resToText" class="font-medium text-white">--</span>
+            </div>
+
+            <!-- 4个核心指标小卡 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+              <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">管道材料等级</div>
+                <div id="resMatClass" class="mt-1 text-sm sm:text-base font-bold text-white font-mono">R3</div>
+                <div id="resMatName" class="text-[11px] text-slate-300 truncate mt-0.5">衬胶碳钢</div>
+              </div>
+              <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">基准工况流速</div>
+                <div id="resVelocity" class="mt-1 text-sm sm:text-base font-bold text-emerald-400 font-mono tabular-nums">4.86 m/s</div>
+                <div id="resVelStatusText" class="text-[11px] text-slate-300 mt-0.5">符合推荐区间</div>
+              </div>
+              <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">等级额定压力 / 温度</div>
+                <div id="resRating" class="mt-1 text-sm sm:text-base font-bold text-white font-mono">1400 kPa</div>
+                <div id="resTempRating" class="text-[11px] text-slate-300 mt-0.5">最高 40 °C</div>
+              </div>
+              <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">最大支吊架间距</div>
+                <div id="resSupportSpan" class="mt-1 text-sm sm:text-base font-bold text-amber-300 font-mono">6.0 m</div>
+                <div id="resSupportNote" class="text-[11px] text-slate-300 truncate mt-0.5">EDB-008 Table 11.1</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 流速可视化仪表条 & 三工况校核 -->
+          <div class="p-5 sm:p-6 space-y-5">
+            <!-- 警告横幅（如有流速越限、压力越限或禁令提示） -->
+            <div id="warningBanner" class="hidden rounded-xl border px-4 py-3 text-xs font-medium flex items-start gap-2.5">
+              <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+              <div id="warningBannerText" class="leading-relaxed"></div>
+            </div>
+
+            <!-- 流速可视化仪表条 -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-semibold text-slate-700">流速合规性仪表 (Velocity Gauge)</span>
+                <span id="gaugeRangeLabel" class="font-mono text-slate-600">推荐范围: 2.25 ~ 2.75 m/s</span>
+              </div>
+              <div class="relative h-8 bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+                <!-- 推荐绿色区间 -->
+                <div id="gaugeTargetZone" class="absolute top-0 bottom-0 bg-emerald-500/20 border-x-2 border-emerald-500/70 transition-all duration-300"></div>
+                <!-- 当前流速指示条 -->
+                <div id="gaugeMarker" class="absolute top-0 bottom-0 w-1 bg-slate-900 shadow transition-all duration-300" style="left: 50%;">
+                  <div id="gaugeMarkerDot" class="w-3.5 h-3.5 rounded-full bg-amber-500 border-2 border-white shadow absolute top-1/2 -translate-y-1/2 -translate-x-1/2"></div>
+                </div>
+              </div>
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>0 m/s</span>
+                <span id="gaugeMidScale">-- m/s</span>
+                <span id="gaugeMaxScale">-- m/s</span>
+              </div>
+            </div>
+
+            <!-- 三工况流速校核卡片 (0.8x / 1.0x / 1.2x) -->
+            <div>
+              <div class="text-xs font-semibold text-slate-700 mb-2">三工况流速校核 (依据 EDB-008 §6.1 流量范围)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div id="cardFlowMin" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">0.8× 最小流量</span>
+                    <span id="badgeFlowMin" class="px-2 py-0.5 text-[10px] font-semibold rounded-full">--</span>
+                  </div>
+                  <div id="valFlowMin" class="mt-1.5 text-lg font-bold font-mono text-slate-900 tabular-nums">-- m/s</div>
+                  <div id="subFlowMin" class="text-[11px] font-mono text-slate-500 mt-0.5">-- m³/h</div>
+                </div>
+
+                <div id="cardFlowNorm" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">1.0× 正常流量</span>
+                    <span id="badgeFlowNorm" class="px-2 py-0.5 text-[10px] font-semibold rounded-full">--</span>
+                  </div>
+                  <div id="valFlowNorm" class="mt-1.5 text-lg font-bold font-mono text-slate-900 tabular-nums">-- m/s</div>
+                  <div id="subFlowNorm" class="text-[11px] font-mono text-slate-500 mt-0.5">-- m³/h</div>
+                </div>
+
+                <div id="cardFlowMax" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">1.2× 设计最大</span>
+                    <span id="badgeFlowMax" class="px-2 py-0.5 text-[10px] font-semibold rounded-full">--</span>
+                  </div>
+                  <div id="valFlowMax" class="mt-1.5 text-lg font-bold font-mono text-slate-900 tabular-nums">-- m/s</div>
+                  <div id="subFlowMax" class="text-[11px] font-mono text-slate-500 mt-0.5">-- m³/h</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 相邻管径对比表 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/70">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-1.5 h-4 rounded-full bg-amber-500"></span>
+                标准管径对比表 (Standard Pipe Size Comparison)
+              </h3>
+              <span class="text-xs text-slate-500">点击任意行可手动切换试算该管径 · 已补全连续标准管径系列（黑色金属自动选径仍跳过 EDB-008 禁用规格）</span>
+            </div>
+            <button id="btnToggleAllSizes" type="button" class="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer">
+              展开全系列管径
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100/80 text-slate-600 border-b border-slate-200 text-xs">
+                  <th class="py-2.5 px-4 font-semibold">公称规格</th>
+                  <th class="py-2.5 px-3 font-semibold font-mono">外径 OD (mm)</th>
+                  <th class="py-2.5 px-3 font-semibold font-mono">壁厚/衬胶 (mm)</th>
+                  <th class="py-2.5 px-3 font-semibold font-mono">实际内径 ID (mm)</th>
+                  <th class="py-2.5 px-3 font-semibold font-mono">基准流速 (m/s)</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">合规状态</th>
+                </tr>
+              </thead>
+              <tbody id="comparisonTableBody" class="divide-y divide-slate-100 tabular-nums">
+                <!-- JS 动态填充 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 详细材料规范与附件卡片 (Appendix B & C + 工程注意事项) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-slate-800"></span>
+              详细材料规范与工程要求 (PS-001 Appendix B &amp; C / EDB-008)
+            </h3>
+            <span id="specTestPressureBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs font-semibold">
+              试压要求: --
+            </span>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Appendix B 管材核心规范网格 -->
+            <div id="specDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+              <!-- JS 动态渲染 -->
+            </div>
+
+            <!-- 特殊工程注意事项 -->
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200/90 p-4">
+              <div class="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-2">
+                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                关键规范条款与施工注意事项 (EDB-008 &amp; PS-001)
+              </div>
+              <ul id="engineeringNotesList" class="space-y-1.5 text-xs text-amber-950/90 list-disc list-inside leading-relaxed">
+                <!-- JS 动态渲染 -->
+              </ul>
+            </div>
+
+            <!-- Appendix C 附件规范 -->
+            <div>
+              <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
+                配套软管、垫片与密封件规范 (PS-001 Appendix C)
+              </div>
+              <div id="appendixCGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                <!-- JS 动态渲染 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- 底部：选型清单与导出 (Line Sizing List) -->
+    <section id="sizing-list-section" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 bg-slate-900 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            管道选型汇总清单 (Line List — 支持表格内直接编辑 From / To)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">支持导出中文工程计算表，或导出符合 Bentley OpenPlant Modeler V8i Pipeline Manager 标准字段的导入 CSV（自动本地暂存）</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnOpenOpmGuide" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+            OPM V8i 导入说明
+          </button>
+          <button id="btnExportOpenPlant" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            导出 OpenPlant V8i CSV
+          </button>
+          <button id="btnExportCsv" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            导出工程清单 CSV
+          </button>
+          <button id="btnClearList" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 transition cursor-pointer">
+            清空
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-600 border-b border-slate-200 whitespace-nowrap">
+              <th class="py-2.5 px-3 font-semibold">管道位号 (Tag)</th>
+              <th class="py-2.5 px-2.5 font-semibold font-mono">工段</th>
+              <th class="py-2.5 px-3 font-semibold min-w-[150px]">起点 (From)</th>
+              <th class="py-2.5 px-3 font-semibold min-w-[150px]">终点 (To)</th>
+              <th class="py-2.5 px-3 font-semibold">流体类型</th>
+              <th class="py-2.5 px-3 font-semibold font-mono">输入流量</th>
+              <th class="py-2.5 px-2.5 font-semibold font-mono">等级</th>
+              <th class="py-2.5 px-3 font-semibold font-mono">选定管径</th>
+              <th class="py-2.5 px-2.5 font-semibold font-mono">内径(mm)</th>
+              <th class="py-2.5 px-3 font-semibold font-mono">基准流速</th>
+              <th class="py-2.5 px-2.5 font-semibold font-mono">工作压力</th>
+              <th class="py-2.5 px-3 font-semibold text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="sizingListBody" class="divide-y divide-slate-100 tabular-nums">
+            <tr>
+              <td colspan="12" class="py-8 text-center text-slate-400">
+                暂无记录。请在左侧配置参数与起止点 (From/To) 后点击“加入下方选型清单”。
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-slate-500">
+    基于 Lycopodium Minerals Pty Ltd — Akyem Stage 5 规范 (1267-EDB-008 Rev 3 &amp; 1267-PS-001 Rev 5) 构建 · 支持 Bentley OpenPlant Modeler V8i 管线表导出。
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. 核心工程数据库 (严格依据 1267-EDB-008 Rev 3 & 1267-PS-001 Rev 5)
+       ========================================================================= */
+
+    // 1.1 全部 35 种流体清单 (PS-001 Appendix A)
+    const FLUID_GROUPS = [
+      {
+        groupName: '水系统 (Water Lines)',
+        items: [
+          { code: 'GW',  cn: '轴封水',       en: 'Gland Water',                cat: 'water', classes: ['B5'],               wp: 1900 },
+          { code: 'POT', cn: '生活水',       en: 'Potable Water',              cat: 'water', classes: ['G2', 'P2', 'P7'],   wp: 500,  classNotes: { P2: 'P2 仅限埋地使用 (U/G only)' } },
+          { code: 'PW',  cn: '生产水',       en: 'Process Water',              cat: 'water', classes: ['B2', 'P2'],         wp: 450 },
+          { code: 'RW',  cn: '原水',         en: 'Raw Water',                  cat: 'water', classes: ['B2', 'P2'],         wp: 850,  classNotes: { P2: 'P2 仅限埋地使用且最低 PN10 (PN10 U/G only)' }, minPN: { P2: 10 }, forceUG: { P2: true } },
+          { code: 'MW',  cn: '水枪水',       en: 'Monitor Water',              cat: 'water', classes: ['B5'],               wp: 3000 },
+          { code: 'FW',  cn: '消防水',       en: 'Fire Water',                 cat: 'water', classes: ['B2', 'P2'],         wp: 1150, classNotes: { P2: '消防水 HDPE 强制最低 PN16' }, minPN: { P2: 16 } },
+          { code: 'CW',  cn: '冷却水',       en: 'Cooling Water',              cat: 'water', classes: ['B2'],               wp: 700 },
+          { code: 'HPW', cn: '高压生产水',   en: 'High Pressure Process Water',cat: 'water', classes: ['B2'],               wp: 1000 },
+          { code: 'TW',  cn: '处理水',       en: 'Treated Water',              cat: 'water', classes: ['B2', 'G2'],         wp: 600 },
+          { code: 'WW',  cn: '废水',         en: 'Waste Water',                cat: 'water', classes: ['B2', 'P2'],         wp: 450 },
+          { code: 'SW',  cn: '污水',         en: 'Sewage',                     cat: 'water', classes: ['P8', 'P2'],         wp: 450,  classWp: { P8: 0, P2: 450 }, classNotes: { P8: 'P8 为无压重力排水管 (Non-pressure sewer)' } }
+        ]
+      },
+      {
+        groupName: '矿浆系统 (Process Slurry Lines)',
+        items: [
+          { code: 'SL',  cn: '工艺矿浆',     en: 'Process Slurry',             cat: 'slurry', classes: ['R3', 'B3', 'P3'],  wp: 1000, classWp: { R3: 1000, B3: 1000, P3: 450 } },
+          { code: 'CS',  cn: '载金炭浆',     en: 'Carbon Slurry',              cat: 'slurry', classes: ['B3', 'P3'],        wp: 450 }
+        ]
+      },
+      {
+        groupName: '压缩空气与气体 (Compressed Air & Gases)',
+        items: [
+          { code: 'PA',  cn: '厂用空气',     en: 'Plant Air',                  cat: 'gas', classes: ['B2', 'G2'],           wp: 770 },
+          { code: 'IA',  cn: '仪表空气',     en: 'Instrument Air',             cat: 'gas', classes: ['G2'],                 wp: 770 },
+          { code: 'AA',  cn: '搅拌/充气/气提空气', en: 'Agitation, Aeration & Airlift Air', cat: 'gas', classes: ['B2'],    wp: 400 },
+          { code: 'OX',  cn: '氧气',         en: 'Oxygen',                     cat: 'gas', classes: ['S2', 'S3'],           wp: 770 }
+        ]
+      },
+      {
+        groupName: '润滑油与燃料 (Lubricants & Fuels)',
+        items: [
+          { code: 'HO',  cn: '高压润滑油',   en: 'High Pressure Lube Oil',     cat: 'oil', classes: ['B5', 'S5', 'S3'],     wp: 3500, classWp: { B5: 3500, S5: 20000, S3: 1400 }, classNotes: { S3: 'S3 最高工作压力限制为 1400 kPa' } },
+          { code: 'LO',  cn: '低压润滑油',   en: 'Low Pressure Lube Oil',      cat: 'oil', classes: ['B2', 'B4', 'S3', 'S5'], wp: 1400 },
+          { code: 'FO',  cn: '燃料油/柴油',  en: 'Fuel Oil (Diesel)',          cat: 'oil', classes: ['B2', 'B4'],           wp: 400,  classNotes: { B2: '柴油(FO)必须采用无缝钢管 (Seamless only)', B4: '柴油(FO)必须采用无缝钢管 (Seamless only)' } },
+          { code: 'FG',  cn: '燃料气',       en: 'Fuel Gas (LPG/LNG/Methane)', cat: 'gas', classes: ['B2', 'B4'],           wp: 300 },
+          { code: 'HY',  cn: '液压油',       en: 'Hydraulic Fluid',            cat: 'oil', classes: ['B6', 'S6'],           wp: 19000, classWp: { B6: 19000, S6: 34500 } }
+        ]
+      },
+      {
+        groupName: '药剂与溶液 (Reagents & Solutions)',
+        items: [
+          { code: 'LS',  cn: '石灰乳',       en: 'Lime Slurry',                cat: 'slurry',  classes: ['B3', 'P3'],        wp: 400 },
+          { code: 'FL',  cn: '絮凝剂',       en: 'Flocculant',                 cat: 'reagent', classes: ['B2', 'P2'],        wp: 400 },
+          { code: 'CN',  cn: '氰化物',       en: 'Cyanide',                    cat: 'reagent', classes: ['S7', 'P4'],        wp: 450 },
+          { code: 'PS',  cn: '贵液',         en: 'Pregnant Solution',          cat: 'reagent', classes: ['B4', 'S2', 'S3'],  wp: 600 },
+          { code: 'CAU', cn: '烧碱',         en: 'Caustic',                    cat: 'reagent', classes: ['B4', 'P4'],        wp: 400 },
+          { code: 'HCL', cn: '盐酸',         en: 'Hydrochloric Acid',          cat: 'reagent', classes: ['P4'],              wp: 400 },
+          { code: 'SS',  cn: '解吸液',       en: 'Strip Solution',             cat: 'reagent', classes: ['B4', 'S2', 'S3'],  wp: 850 },
+          { code: 'AE',  cn: '酸性废水',     en: 'Acid Effluent',              cat: 'reagent', classes: ['P4'],              wp: 400 },
+          { code: 'BE',  cn: '贫液',         en: 'Barren Eluate',              cat: 'reagent', classes: ['B4'],              wp: 600 },
+          { code: 'LI',  cn: '石灰(稀相)',   en: 'Lime (lean phase)',          cat: 'reagent', classes: ['B2'],              wp: 250 },
+          { code: 'HPX', cn: '双氧水',       en: 'Hydrogen Peroxide',          cat: 'reagent', classes: ['S3', 'P4'],        wp: 400 },
+          { code: 'SUL', cn: '氨基磺酸',     en: 'Sulphamic Acid',             cat: 'reagent', classes: ['S2'],              wp: 400 },
+          { code: 'AS',  cn: '阻垢剂',       en: 'Antiscalant',                cat: 'reagent', classes: ['S2'],              wp: 400 }
+        ]
+      }
+    ];
+
+    // 扁平化流体索引
+    const FLUID_MAP = {};
+    FLUID_GROUPS.forEach(g => g.items.forEach(item => { FLUID_MAP[item.code] = { ...item, groupName: g.groupName }; }));
+
+    // 1.2 管段/工况推荐流速 (EDB-008 Section 11.3)
+    const DUTY_OPTIONS = {
+      slurry: [
+        { id: 'mill_disch',  label: '磨机排矿泵排出管 (Mill Pump Discharge)',  vmin: 2.25, vmax: 2.75 },
+        { id: 'other_disch', label: '其他浆体泵排出管 (Other Pump Discharge)', vmin: 1.50, vmax: 2.00 },
+        { id: 'suction',     label: '矿浆泵吸入口 (Pump Suction)',              vmin: 1.20, vmax: 1.80 }
+      ],
+      water: [
+        { id: 'discharge',   label: '水泵排出管 (Pump Discharge)',              vmin: 1.75, vmax: 2.25 },
+        { id: 'suction',     label: '水泵吸入口 (Pump Suction)',                vmin: 1.50, vmax: 2.00 }
+      ],
+      reagent: [
+        { id: 'discharge',   label: '溶液/药剂泵排出管 (Pump Discharge)',       vmin: 1.75, vmax: 2.25 },
+        { id: 'suction',     label: '溶液/药剂泵吸入口 (Pump Suction)',         vmin: 1.50, vmax: 2.00 }
+      ],
+      gas: [
+        { id: 'header',      label: '压缩空气/气体总管 (Headers)',              vmin: 20.0, vmax: 25.0 },
+        { id: 'branch',      label: '压缩空气/气体支管 (Branches)',             vmin: 10.0, vmax: 15.0 }
+      ],
+      oil: [
+        { id: 'oil_general', label: '常规油品管路 (工程参考流速)',               vmin: 1.00, vmax: 2.00, note: '注：1267-EDB-008 未硬性规定油品流速，此处为通用工程参考值，可勾选自定义微调。' }
+      ]
+    };
+
+    // 1.3 HDPE ISO 4427 @ 35°C 降额表 (PS-001 Section 3.3.2)
+    const HDPE_PN_TABLE = [
+      { pn: 6.3,  sdr: 26,   above: 450,  under: 630  },
+      { pn: 8.0,  sdr: 21,   above: 580,  under: 800  },
+      { pn: 10.0, sdr: 17,   above: 720,  under: 1000 },
+      { pn: 12.5, sdr: 13.6, above: 900,  under: 1250 },
+      { pn: 16.0, sdr: 11,   above: 1150, under: 1600 }
+    ];
+
+    // 1.4 水平标准壁厚钢管道最大支吊架间距 (EDB-008 Table 11.1, SG=1.0，含中间管径插值)
+    const STEEL_SUPPORT_SPAN = {
+      25: 2.5, 32: 2.8, 40: 3.0, 50: 3.5, 65: 3.8, 80: 4.0, 90: 4.2, 100: 4.3, 125: 4.8, 150: 5.2,
+      200: 6.0, 250: 7.0, 300: 8.0, 350: 8.5, 400: 8.5, 450: 9.0, 500: 10.0, 550: 10.5, 600: 11.0
+    };
+
+    // 1.5 管道材料等级详细规范 (PS-001 Section 3.3.2 & Appendix B)
+    const MATERIAL_SPECS = {
+      B2: {
+        name: '黑碳钢 (螺纹/焊接/Victaulic)', family: 'steel', ferrous: true,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '15–50mm: ERW/无缝碳钢中壁管 (AS 1074 Med, BSP螺纹); ≥80mm: ERW/无缝标准壁厚碳钢 (API 5L Gr B / ANSI B36.10)',
+        flange: '15–50mm: 锻钢螺纹法兰 (ASTM A105 / AS 2129 Table E); ≥80mm: 碳钢板式平焊法兰 (AS 3678 Gr 250 / AS 2129 Table E)',
+        fittings: '15–50mm: BSP 螺纹管件 (BS EN 10241); ≥80mm: 标准壁厚对焊管件 (ASTM A234 WPB / ANSI B16.9)',
+        joint: '15–50mm 螺纹连接; ≥80mm 对焊或 Victaulic SC77 沟槽卡箍 (检修拆口)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['平焊法兰不得直接紧邻对焊管件使用。', '埋地碳钢管必须全焊接并缠绕 Densotape 防腐保护。', '严禁选用铁素体管道禁用规格：DN32、DN65、DN90、DN125。']
+      },
+      B3: {
+        name: '黑碳钢矿浆管 (焊接/Victaulic)', family: 'steel', ferrous: true,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '≥50mm: ERW 标准壁厚黑碳钢坡口管 (API 5L Gr B / ANSI B36.10)',
+        flange: '≥50mm: 碳钢板式平焊法兰 (AS 3678 Gr 250 / AS 2129 Table E)',
+        fittings: '≥50mm: 标准壁厚对焊管件，最小 3D 弯曲半径 (ASTM A234 WPB / ANSI B16.9)',
+        joint: '对焊连接 + Victaulic SC77 沟槽卡箍 (高磨损弯头两侧必须设可拆卸断点)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['最小管径 DN50。弯头等高磨损管件两侧必须设置法兰或卡箍断点以便快速更换。', '弯头采用 3D/5D 长半径弯头或矿浆软管弯头。']
+      },
+      B4: {
+        name: '黑碳钢全焊管 (危化品/油品)', family: 'steel', ferrous: true,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '15–40mm: 无缝碳钢标准壁厚管 (ASTM A106 / ANSI B36.10); ≥50mm: ERW 标准壁厚坡口管 (API 5L Gr B)',
+        flange: '≥15mm: 碳钢板式平焊法兰 (AS 3678 Gr 250 / AS 2129 Table E)',
+        fittings: '15–40mm: 承插焊管件 (ASTM A105 / ANSI B16.11); ≥50mm: 对焊管件 (ASTM A234 WPB / ANSI B16.9)',
+        joint: '全焊接 (承插焊 / 对焊)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['所有危险介质管道必须水压试验 (1.5×额定压力)。']
+      },
+      B5: {
+        name: '高压黑碳钢管 (3500 kPa)', family: 'steel', ferrous: true,
+        ratingKpa: 3500, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '15–40mm: 无缝碳钢标准壁厚 (ASTM A106); ≥50mm: ERW/无缝标准壁厚 (API 5L Gr B / ANSI B36.10)',
+        flange: '15–50mm: SAE J518 Code 61 3000# 4螺栓对开法兰; ≥80mm: AS 2129 Table H 平焊法兰',
+        fittings: '15–40mm: 承插焊或 3000# BSP 螺纹管件 (ANSI B16.11); ≥50mm: 对焊管件 (ANSI B16.9)',
+        joint: '全焊接 / 承插焊 / ≥80–200mm 可用 Victaulic Style 75 滚槽卡箍',
+        bolting: '高强度镀锌螺栓螺母 (AS 1111 Gr 8.8 / AS 1112 Gr 8)',
+        notes: ['高压轴封水/水枪水/高压润滑油专用等级，注意区分 Table H 高压法兰与 8.8 级螺栓。']
+      },
+      B6: {
+        name: '超高压液压碳钢管 (42000 kPa)', family: 'steel', ferrous: true,
+        ratingKpa: 42000, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '15–50mm: 无缝碳钢 Sch XXS 特厚坡口管 (ASTM A106 / ANSI B36.10)',
+        flange: '15–50mm: SAE J518 Code 62 6000# 4螺栓对开法兰头',
+        fittings: '15–50mm: Sch XXS 对焊管件 (ASTM A105 / ANSI B16.11)',
+        joint: '全焊接 (Sch XXS)',
+        bolting: 'SAE Code 62 法兰自带高强螺栓',
+        notes: ['适用管径 15–50mm。液压系统须使用低粘度油进行压力试验。']
+      },
+      G2: {
+        name: '镀锌碳钢管 (生活水/仪表风)', family: 'steel', ferrous: true,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '15–50mm: 镀锌中壁螺纹管 (AS 1074 Med, BSP); 80–150mm: 镀锌中壁沟槽管 (AS 1074, Victaulic)',
+        flange: '15–50mm: 镀锌螺纹法兰 (AS 2129 Table E); 80–150mm: 镀锌平焊法兰 (AS 2129 Table E)',
+        fittings: '15–50mm: 镀锌 BSP 螺纹管件 (BS EN 10241); 80–150mm: 镀锌 Victaulic 沟槽管件',
+        joint: '15–50mm 螺纹连接; 80–150mm Victaulic SC77 沟槽卡箍',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['规范最大适用管径 DN150。车间预制件须热浸镀锌，现场加工件须涂刷冷镀锌漆。', '注意：工艺溶液接触区严禁使用含锌镀层 (EDB-008 §1.4.2)，G2 仅用于生活水、处理水、空气等非工艺溶液。']
+      },
+      P2: {
+        name: 'HDPE 聚乙烯管 (水/药剂)', family: 'hdpe', ferrous: false,
+        ratingKpa: null, ratingTemp: '35 °C', ratingTempNum: 35, testFactor: 1.25,
+        pipe: '≤110mm OD: PE100 盘管; ≥125mm OD: PE100 直管 (AS 4130 / AS 4131)',
+        flange: '≥110mm OD: HDPE 法兰头 + 镀锌碳钢背压法兰环 (AS 4129 / AS 2129 Table E)',
+        fittings: '≤90mm OD: Plasson 锁紧接头 (EPDM密封圈); ≥110mm OD: 模压/预制 HDPE 管件',
+        joint: '≤90mm 锁紧接头; ≥110mm 热熔对接或法兰连接',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['最低压力等级 PN6.3 (消防水强制 PN16)。优选白色 HDPE 管以降低日照温升。', '蝶阀两侧须加装同材质垫片环。预制弯头降额系数 0.8，三通/Y型管降额系数 0.6。']
+      },
+      P3: {
+        name: 'HDPE 矿浆聚乙烯管 (PE100)', family: 'hdpe', ferrous: false,
+        ratingKpa: null, ratingTemp: '35 °C', ratingTempNum: 35, testFactor: 1.25,
+        pipe: '50–110mm OD: PE100 盘管; ≥125mm OD: PE100 直管 (AS 4130 / AS 4131)',
+        flange: '≥110mm OD: HDPE 法兰头 + 镀锌碳钢背压法兰环 (AS 4129 / AS 2129 Table E)',
+        fittings: '≥50mm: 预制 HDPE 耐磨管件，最小 3D 弯曲半径 (图纸注明时用 5D)',
+        joint: '50–90mm Plasson 锁紧接头; ≥110mm 法兰/热熔连接 (高磨损弯头两侧设法兰断点)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['最小管径 OD50mm，最低 PN6.3。高磨损弯头/三通两侧必须设法兰断点以便更换。', '预制弯头耐压降额 0.8，三通/斜三通降额 0.6。']
+      },
+      P4: {
+        name: 'HDPE 全热熔管 (危化品)', family: 'hdpe', ferrous: false,
+        ratingKpa: null, ratingTemp: '35 °C', ratingTempNum: 35, testFactor: 1.25,
+        pipe: '≤110mm OD: PE100 盘管; ≥125mm OD: PE100 直管 (AS 4130 / AS 4131)',
+        flange: '全管径: HDPE 法兰头 + 316L 不锈钢背压法兰环 (AS 4131 / AS 2129 Table E)',
+        fittings: '全管径: 热熔对接专用 HDPE 管件 (AS 4130 / AS 4131)',
+        joint: '全热熔对接焊 (Butt Fusion Welding)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['危化品专用 HDPE 等级，背压法兰环升级为 316L 不锈钢。', '所有危险介质管线须进行 1.25×额定压力水压试验。']
+      },
+      P7: {
+        name: 'uPVC 压力管 (生活水)', family: 'upvc', ferrous: false,
+        ratingKpa: 700, ratingTemp: '40 °C', ratingTempNum: 40, testFactor: 1.25,
+        pipe: '全管径: uPVC 溶剂粘接压力管，最低 Class 9 (AS 1477)',
+        flange: '15–40mm: uPVC 承口法兰; 50–300mm: uPVC 承口法兰 + 镀锌背压环 (AS 2129 Table E)',
+        fittings: '全管径: uPVC 承插管件 (AS 1477)',
+        joint: '溶剂胶粘接 (Solvent Welded)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['最低压力等级 Class 9。蝶阀两侧须加装同材质垫片环。']
+      },
+      P8: {
+        name: 'uPVC 重力污水管 (无压)', family: 'upvc_sewer', ferrous: false,
+        ratingKpa: 0, ratingTemp: '40 °C', ratingTempNum: 40, testFactor: 1.0,
+        pipe: '全管径: uPVC 橡胶圈接口污水管，无压排水 (AS 1260)',
+        flange: '无压系统，不适用压力法兰',
+        fittings: '全管径: 橡胶圈接口管件，转弯及每 24m 直管段设清扫口 (AS 1260)',
+        joint: '天然橡胶密封圈承插连接 (Rubber Ring Joint)',
+        bolting: '不适用',
+        notes: ['无压重力排污管道，所有转向处及直线段每 24m 必须设置带清扫口管件便于疏通。']
+      },
+      R3: {
+        name: '衬胶黑碳钢矿浆管 (6mm衬胶)', family: 'rubber_steel', ferrous: true,
+        ratingKpa: 1400, ratingTemp: '40 °C', ratingTempNum: 40, testFactor: 1.5,
+        pipe: '≥50mm: ERW 标准壁厚黑碳钢坡口管 + 内衬 6mm 天然橡胶 (API 5L Gr B / MS-020)',
+        flange: '≥50mm: 碳钢板式平焊法兰 (AS 2129 Table E)，法兰面翻边衬胶 3mm',
+        fittings: '≥50mm: 标准壁厚对焊管件内衬 6mm 橡胶，最小 3D 弯曲半径 (ANSI B16.9)',
+        joint: '法兰连接 (禁止使用 Victaulic 卡箍)',
+        bolting: '镀锌六角头碳钢螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['默认衬胶为 6mm 厚 Remaline 40 或 Linatex (38 IRDH)，内径按钢管内径减 12mm 计算。', '每对衬胶法兰之间必须加装垫片，防止橡胶面长期压紧粘连。', '高磨损弯头、三通两侧须设法兰断点以便更换。']
+      },
+      S2: {
+        name: '304L 不锈钢全焊管 (Sch 10S)', family: 'ss', ferrous: false,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '≥15mm: 冷拔无缝 304L 不锈钢管 Sch 10S (ASTM A312 / ANSI B36.19)',
+        flange: '≥15mm: 304L 突面平焊法兰 ANSI B16.5 Class 150# (ASTM A182)',
+        fittings: '≥15mm: 304L Sch 10S 对焊管件 (ANSI B16.9)',
+        joint: '全焊接 (TIG 对焊)',
+        bolting: '304L 不锈钢六角螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['注意：S2 采用 ANSI B16.5 150# 法兰（非 AS 2129 Table E）。']
+      },
+      S3: {
+        name: '316L 不锈钢全焊管 (Sch 10S)', family: 'ss', ferrous: false,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '≥15mm: 冷拔无缝 316L 不锈钢管 Sch 10S (ASTM A312 / ANSI B36.19)',
+        flange: '≥15mm: 316L 突面平焊法兰 ANSI B16.5 Class 150# (ASTM A182)',
+        fittings: '≥15mm: 316L Sch 10S 对焊管件 (ASTM A403 / ANSI B16.9)',
+        joint: '全焊接 (TIG 对焊)',
+        bolting: '304L 不锈钢六角螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['适用于强腐蚀介质、双氧水、氧气及中低压润滑油。采用 ANSI B16.5 150# 法兰。']
+      },
+      S5: {
+        name: '316L 不锈钢卡套管 (20000 kPa)', family: 'ss_tube', ferrous: false,
+        ratingKpa: 20000, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '≤50mm OD: 冷拔无缝 316L 不锈钢精密管 (EN ISO 1127，壁厚 1.0–4.0mm)',
+        flange: '采用双卡套接头连接',
+        fittings: '≤50mm: 316L 锻造/棒料双卡套接头 Swagelok 或同等品牌 (ASTM A182/A276)',
+        joint: 'Swagelok 双卡套机械密封连接',
+        bolting: '不适用',
+        notes: ['仅适用于 ≤50mm OD 高压润滑油管路。须使用低粘度油进行压力试验。']
+      },
+      S6: {
+        name: '316 不锈钢超高压液压管 (34500 kPa)', family: 'ss_xxs', ferrous: false,
+        ratingKpa: 34500, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '15–40mm: 无缝 316 不锈钢 Sch XXS 坡口管 (ASTM A312 / ANSI B36.10)',
+        flange: '15–40mm: 不锈钢 SAE J518 Code 62 6000# 4螺栓法兰',
+        fittings: '15–40mm: 316 不锈钢 Sch XXS 承插焊管件 (ANSI B16.11)',
+        joint: '全焊接 (承插焊)',
+        bolting: 'SAE Code 62 法兰自带螺栓',
+        notes: ['适用管径 15–40mm。超高压液压油系统须使用低粘度油试压。']
+      },
+      S7: {
+        name: '304L 氰化物专用不锈钢管 (Sch 10S)', family: 'ss', ferrous: false,
+        ratingKpa: 1400, ratingTemp: '140 °C', ratingTempNum: 140, testFactor: 1.5,
+        pipe: '≥15mm: 冷拔无缝 304L 不锈钢管 Sch 10S (ASTM A312 / ANSI B36.19)',
+        flange: '≥15mm: 304L 平焊法兰 AS 2129 Table E (ASTM A182)',
+        fittings: '≥15mm: 304L Sch 10S 对焊管件 (ANSI B16.9)',
+        joint: '全焊接 (TIG 对焊)',
+        bolting: '304L 不锈钢六角螺栓螺母 (AS 1111 Gr 4.6 / AS 1112 Gr 5)',
+        notes: ['Rev 5 新增氰化物 (CN) 专用不锈钢等级。注意 S7 法兰标准为 AS 2129 Table E（区别于 S2 的 ANSI 150#）。']
+      }
+    };
+
+    // 1.6 Appendix C 附件字典 (PS-001 Appendix C)
+    const HOSE_DESC = {
+      1: 'Type 1: D204 标准输水软管 (15-150mm)',
+      2: 'Type 2: D801 钢丝增强重型矿浆软管，内衬≥6mm耐磨橡胶 (≥50mm)',
+      3: 'Type 3: D703 耐酸/化学品输送软管 (20-100mm)',
+      4: 'Type 4: D401 燃油与润滑油输送软管 (20-100mm)',
+      7: 'Type 7: D206 高压加强型输水软管 (15-75mm)',
+      8: 'Type 8: D107 高压加强型压缩空气软管 (15-75mm)',
+      9: 'Type 9: 多层钢丝缠绕重型高压液压油软管 (15-50mm)',
+      'ref': '按施工图纸针对工况专项指定'
+    };
+    const HOSE_CONN_DESC = {
+      1: 'Type 1: Minsup A型玛钢爪式快速接头带安全销 (≤50mm)',
+      2: 'Type 2: 一体翻边带背压法兰环，或铸铁哈夫节 (≥50mm)',
+      4: 'Type 4: 机加工黄铜倒刺接头 BSP 外螺纹 (≤50mm)',
+      7: 'Type 7: 316 不锈钢 Kamlock 快速接头 (≤100mm)',
+      8: 'Type 8: 聚丙烯 (PP) Kamlock 快速接头带不锈钢销 (32-100mm)',
+      9: 'Type 9: 软管一体式 SAE J518 4螺栓对开法兰 (15-50mm)',
+      'ref': '按施工图纸专项指定'
+    };
+    const GASKET_DESC = {
+      1: 'Type 1: 1.5mm 厚 Klingersil C4430 无石棉垫片',
+      2: 'Type 2: 法兰自带 O 型密封圈 (15-50mm)'
+    };
+    const SEALANT_DESC = {
+      1: 'Type 1: Loctite Master Pipe Sealant 管螺纹密封胶',
+      2: 'Type 2: Loctite Hydraulic Sealant 液压螺纹密封胶'
+    };
+    const VICTAULIC_DESC = {
+      1: 'Type 1: EPDM (Grade E) 密封圈',
+      2: 'Type 2: 丁腈橡胶 Nitrile (Grade T) 耐油密封圈'
+    };
+
+    // Appendix C 流体映射表
+    const APPENDIX_C_MAP = {
+      GW:  { hose: 7, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      POT: { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      PW:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      RW:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      MW:  { hose: 7, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      FW:  { hose: null, conn: null, gasket: 1, sealant: 1, vic: 1 },
+      CW:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      HPW: { hose: 7, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      TW:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      WW:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      SW:  { hose: null, conn: null, gasket: 1, sealant: 1, vic: null },
+      SL:  { hose: 2, conn: 2, gasket: 1, sealant: 1, vic: 1 },
+      CS:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      PA:  { hose: 8, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      IA:  { hose: 8, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      AA:  { hose: 8, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      OX:  { hose: null, conn: null, gasket: 1, sealant: 1, vic: null },
+      HO:  { hose: 'ref', conn: 'ref', gasket: 2, sealant: 2, vic: null },
+      LO:  { hose: 4, conn: 4, gasket: 1, sealant: 2, vic: 2 },
+      FO:  { hose: 4, conn: 4, gasket: 1, sealant: 2, vic: 2 },
+      FG:  { hose: null, conn: null, gasket: 1, sealant: 2, vic: null },
+      HY:  { hose: 9, conn: 9, gasket: 2, sealant: 2, vic: null },
+      LS:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      FL:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      CN:  { hose: 3, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      PS:  { hose: 3, conn: 7, gasket: 1, sealant: 1, vic: null },
+      CAU: { hose: 3, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      HCL: { hose: 3, conn: 8, gasket: 1, sealant: 1, vic: 1 },
+      SS:  { hose: 3, conn: 7, gasket: 1, sealant: 1, vic: null },
+      AE:  { hose: 3, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      BE:  { hose: 3, conn: 7, gasket: 1, sealant: 1, vic: null },
+      LI:  { hose: 1, conn: 1, gasket: 1, sealant: 1, vic: 1 },
+      HPX: { hose: 3, conn: 7, gasket: 1, sealant: 1, vic: 1 },
+      SUL: { hose: 3, conn: 7, gasket: 1, sealant: 1, vic: null },
+      AS:  { hose: 3, conn: 7, gasket: 1, sealant: 1, vic: null }
+    };
+
+    // 1.7 完整连续管径数据库 (补全 ASME B36.10/B36.19、ISO 4427、AS 1477/1260、EN ISO 1127 全系列规格)
+    // 注：ferrousBanned 标记 EDB-008 §11.1 黑色金属禁用规格 (DN32/65/90/125)，列表中保留展示以便连续对比，黑色金属自动选径时自动跳过
+    const METAL_PIPE_BASE = [
+      { dn: 15,   od: 21.3,   med: 2.6,  std: 2.77, s10: 2.11, xxs: 7.47  },
+      { dn: 20,   od: 26.7,   med: 2.6,  std: 2.87, s10: 2.11, xxs: 7.82  },
+      { dn: 25,   od: 33.4,   med: 3.2,  std: 3.38, s10: 2.77, xxs: 9.09  },
+      { dn: 32,   od: 42.2,   med: 3.2,  std: 3.56, s10: 2.77, xxs: 9.70,  ferrousBanned: true },
+      { dn: 40,   od: 48.3,   med: 3.2,  std: 3.68, s10: 2.77, xxs: 10.15 },
+      { dn: 50,   od: 60.3,   med: 3.6,  std: 3.91, s10: 2.77, xxs: 11.07 },
+      { dn: 65,   od: 73.0,   med: 3.6,  std: 5.16, s10: 3.05, xxs: 14.02, ferrousBanned: true },
+      { dn: 80,   od: 88.9,   med: 4.0,  std: 5.49, s10: 3.05, xxs: 15.24 },
+      { dn: 90,   od: 101.6,  med: 4.0,  std: 5.74, s10: 3.05, xxs: null,  ferrousBanned: true },
+      { dn: 100,  od: 114.3,  med: 4.5,  std: 6.02, s10: 3.05, xxs: null  },
+      { dn: 125,  od: 141.3,  med: 5.0,  std: 6.55, s10: 3.40, xxs: null,  ferrousBanned: true },
+      { dn: 150,  od: 168.3,  med: 5.0,  std: 7.11, s10: 3.40, xxs: null  },
+      { dn: 200,  od: 219.1,  med: null, std: 8.18, s10: 3.76, xxs: null  },
+      { dn: 250,  od: 273.1,  med: null, std: 9.27, s10: 4.19, xxs: null  },
+      { dn: 300,  od: 323.9,  med: null, std: 9.53, s10: 4.57, xxs: null  },
+      { dn: 350,  od: 355.6,  med: null, std: 9.53, s10: 4.78, xxs: null  },
+      { dn: 400,  od: 406.4,  med: null, std: 9.53, s10: 4.78, xxs: null  },
+      { dn: 450,  od: 457.2,  med: null, std: 9.53, s10: 4.78, xxs: null  },
+      { dn: 500,  od: 508.0,  med: null, std: 9.53, s10: 5.54, xxs: null  },
+      { dn: 550,  od: 558.8,  med: null, std: 9.53, s10: 5.54, xxs: null  },
+      { dn: 600,  od: 609.6,  med: null, std: 9.53, s10: 6.35, xxs: null  },
+      { dn: 650,  od: 660.4,  med: null, std: 9.53, s10: 7.92, xxs: null  },
+      { dn: 700,  od: 711.2,  med: null, std: 9.53, s10: 7.92, xxs: null  },
+      { dn: 750,  od: 762.0,  med: null, std: 9.53, s10: 7.92, xxs: null  },
+      { dn: 800,  od: 812.8,  med: null, std: 9.53, s10: 7.92, xxs: null  },
+      { dn: 850,  od: 863.6,  med: null, std: 9.53, s10: 7.92, xxs: null  },
+      { dn: 900,  od: 914.4,  med: null, std: 9.53, s10: 7.92, xxs: null  },
+      { dn: 1000, od: 1016.0, med: null, std: 9.53, s10: 9.53, xxs: null  }
+    ];
+
+    const S5_TUBE_LIST = [
+      { od: 6, wt: 1.0 }, { od: 8, wt: 1.0 }, { od: 10, wt: 1.0 },
+      { od: 12, wt: 2.0 }, { od: 14, wt: 2.0 }, { od: 15, wt: 2.0 }, { od: 16, wt: 2.0 },
+      { od: 18, wt: 2.0 }, { od: 20, wt: 2.0 }, { od: 22, wt: 2.0 },
+      { od: 25, wt: 3.0 }, { od: 28, wt: 3.0 }, { od: 30, wt: 3.0 }, { od: 32, wt: 3.0 },
+      { od: 35, wt: 3.0 }, { od: 38, wt: 4.0 }, { od: 42, wt: 4.0 }, { od: 50, wt: 4.0 }
+    ];
+
+    const HDPE_OD_LIST = [20, 25, 32, 40, 50, 63, 75, 90, 110, 125, 140, 160, 180, 200, 225, 250, 280, 315, 355, 400, 450, 500, 560, 630, 710, 800, 900, 1000];
+
+    const UPVC_P7_LIST = [
+      { dn: 15, od: 21.3, wt: 1.6 }, { dn: 20, od: 26.7, wt: 1.6 }, { dn: 25, od: 33.5, wt: 1.8 },
+      { dn: 32, od: 42.2, wt: 2.2 }, { dn: 40, od: 48.2, wt: 2.5 }, { dn: 50, od: 60.3, wt: 3.0 },
+      { dn: 65, od: 75.3, wt: 3.8 }, { dn: 80, od: 88.9, wt: 4.4 }, { dn: 100, od: 114.3, wt: 5.6 },
+      { dn: 125, od: 140.2, wt: 6.9 }, { dn: 150, od: 160.2, wt: 7.8 }, { dn: 175, od: 177.3, wt: 8.7 },
+      { dn: 200, od: 225.3, wt: 10.9 }, { dn: 225, od: 250.4, wt: 12.2 }, { dn: 250, od: 280.4, wt: 13.6 },
+      { dn: 300, od: 315.5, wt: 15.3 }, { dn: 375, od: 400.5, wt: 19.4 }
+    ];
+
+    const UPVC_P8_LIST = [
+      { dn: 100, od: 110.2, wt: 3.2 }, { dn: 150, od: 160.2, wt: 4.7 },
+      { dn: 175, od: 177.3, wt: 5.2 }, { dn: 200, od: 200.0, wt: 5.9 },
+      { dn: 225, od: 250.4, wt: 7.3 }, { dn: 300, od: 315.5, wt: 9.2 },
+      { dn: 375, od: 400.5, wt: 11.7 }
+    ];
+
+    function getPipeCatalog(matClass, hdpePnObj) {
+      const list = [];
+      const spec = MATERIAL_SPECS[matClass];
+      const isFerrous = spec && spec.ferrous;
+      if (matClass === 'B2') {
+        METAL_PIPE_BASE.forEach(p => {
+          const wt = p.dn <= 50 ? p.med : p.std;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)}`, id, restricted: !!(isFerrous && p.ferrousBanned) });
+        });
+      } else if (matClass === 'B3') {
+        METAL_PIPE_BASE.filter(p => p.dn >= 50).forEach(p => {
+          const wt = p.std;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)}`, id, restricted: !!(isFerrous && p.ferrousBanned) });
+        });
+      } else if (matClass === 'B4' || matClass === 'B5') {
+        METAL_PIPE_BASE.forEach(p => {
+          const wt = p.std;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)}`, id, restricted: !!(isFerrous && p.ferrousBanned) });
+        });
+      } else if (matClass === 'B6') {
+        METAL_PIPE_BASE.filter(p => p.dn <= 50 && p.xxs).forEach(p => {
+          const wt = p.xxs;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)} (XXS)`, id, restricted: !!(isFerrous && p.ferrousBanned) });
+        });
+      } else if (matClass === 'G2') {
+        METAL_PIPE_BASE.filter(p => p.dn <= 150 && p.med).forEach(p => {
+          const wt = p.med;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)} (Med)`, id, restricted: !!(isFerrous && p.ferrousBanned) });
+        });
+      } else if (matClass === 'R3') {
+        METAL_PIPE_BASE.filter(p => p.dn >= 50).forEach(p => {
+          const wt = p.std;
+          const lining = 6.0;
+          const id = +(p.od - 2 * wt - 2 * lining).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)} + 6mm衬胶`, id, restricted: !!(isFerrous && p.ferrousBanned) });
+        });
+      } else if (matClass === 'S2' || matClass === 'S3' || matClass === 'S7') {
+        METAL_PIPE_BASE.forEach(p => {
+          const wt = p.s10;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)} (10S)`, id, restricted: false });
+        });
+      } else if (matClass === 'S5') {
+        S5_TUBE_LIST.forEach(p => {
+          const id = +(p.od - 2 * p.wt).toFixed(1);
+          list.push({ label: `OD${p.od}×${p.wt}`, tagSize: `${p.od}`, dn: null, od: p.od, wtText: `${p.wt.toFixed(1)} (Tube)`, id, restricted: false });
+        });
+      } else if (matClass === 'S6') {
+        METAL_PIPE_BASE.filter(p => p.dn <= 40 && p.xxs).forEach(p => {
+          const wt = p.xxs;
+          const id = +(p.od - 2 * wt).toFixed(1);
+          list.push({ label: `DN${p.dn}`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${wt.toFixed(2)} (XXS)`, id, restricted: false });
+        });
+      } else if (matClass === 'P2' || matClass === 'P3' || matClass === 'P4') {
+        const sdr = hdpePnObj ? hdpePnObj.sdr : 26;
+        const pnLabel = hdpePnObj ? `PN${hdpePnObj.pn}` : 'PN6.3';
+        const minOd = matClass === 'P3' ? 50 : 20;
+        HDPE_OD_LIST.filter(od => od >= minOd).forEach(od => {
+          const wt = Math.max(2.0, +(od / sdr).toFixed(1));
+          const id = +(od - 2 * wt).toFixed(1);
+          list.push({ label: `OD${od} ${pnLabel}`, tagSize: `${od}`, dn: null, od, wtText: `${wt.toFixed(1)} (SDR${sdr})`, id, restricted: false });
+        });
+      } else if (matClass === 'P7') {
+        UPVC_P7_LIST.forEach(p => {
+          const id = +(p.od - 2 * p.wt).toFixed(1);
+          list.push({ label: `DN${p.dn} Cl.9`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${p.wt.toFixed(1)} (uPVC)`, id, restricted: false });
+        });
+      } else if (matClass === 'P8') {
+        UPVC_P8_LIST.forEach(p => {
+          const id = +(p.od - 2 * p.wt).toFixed(1);
+          list.push({ label: `DN${p.dn} Sewer`, tagSize: `${p.dn}`, dn: p.dn, od: p.od, wtText: `${p.wt.toFixed(1)} (SN8)`, id, restricted: false });
+        });
+      }
+      return list;
+    }
+
+    /* =========================================================================
+       2. 应用状态管理 (Application State)
+       ========================================================================= */
+    const STORAGE_KEY = 'akyem_piping_sizing_list_v2';
+
+    const state = {
+      fluidCode: 'SL',
+      dutyId: 'mill_disch',
+      customVel: false,
+      vMin: 2.25,
+      vMax: 2.75,
+      flowValue: 500,
+      flowUnit: 'm3/h',
+      gasPressKpaG: 770,
+      gasTempC: 25,
+      designFactor: 1.0,
+      matClass: 'R3',
+      hdpeInstall: 'aboveground',
+      unitNo: '310',
+      fromLoc: '310-PP-001 (磨机排矿泵)',
+      toLoc: '310-CY-001 (旋流器给料箱)',
+      lineSeq: '001',
+      lineSuffix: '',
+      manualPipeIndex: null,
+      showAllSizes: false,
+      lastCalc: null,
+      sizingList: []
+    };
+
+    /* =========================================================================
+       3. DOM 元素引用
+       ========================================================================= */
+    const el = {
+      fluidSelect: document.getElementById('fluidSelect'),
+      fluidMetaBar: document.getElementById('fluidMetaBar'),
+      dutySelect: document.getElementById('dutySelect'),
+      customVelToggle: document.getElementById('customVelToggle'),
+      velMinInput: document.getElementById('velMinInput'),
+      velMaxInput: document.getElementById('velMaxInput'),
+      velNoteText: document.getElementById('velNoteText'),
+      flowInput: document.getElementById('flowInput'),
+      flowUnitSelect: document.getElementById('flowUnitSelect'),
+      gasConditionBox: document.getElementById('gasConditionBox'),
+      gasPressInput: document.getElementById('gasPressInput'),
+      gasTempInput: document.getElementById('gasTempInput'),
+      gasConvertedReadout: document.getElementById('gasConvertedReadout'),
+      classButtonGroup: document.getElementById('classButtonGroup'),
+      classNoteAlert: document.getElementById('classNoteAlert'),
+      hdpeInstallBox: document.getElementById('hdpeInstallBox'),
+      hdpeAutoPnBadge: document.getElementById('hdpeAutoPnBadge'),
+      hdpeDerateHint: document.getElementById('hdpeDerateHint'),
+
+      fromInput: document.getElementById('fromInput'),
+      toInput: document.getElementById('toInput'),
+      unitInput: document.getElementById('unitInput'),
+      btnSwapFromTo: document.getElementById('btnSwapFromTo'),
+      lineSeqInput: document.getElementById('lineSeqInput'),
+      lineSuffixSelect: document.getElementById('lineSuffixSelect'),
+
+      btnAddToList: document.getElementById('btnAddToList'),
+      btnResetDemo: document.getElementById('btnResetDemo'),
+      btnResetAutoSize: document.getElementById('btnResetAutoSize'),
+      manualOverrideBadge: document.getElementById('manualOverrideBadge'),
+      btnCopyTag: document.getElementById('btnCopyTag'),
+
+      resPipeSize: document.getElementById('resPipeSize'),
+      resPipeId: document.getElementById('resPipeId'),
+      resLineTag: document.getElementById('resLineTag'),
+      resFromText: document.getElementById('resFromText'),
+      resToText: document.getElementById('resToText'),
+      resMatClass: document.getElementById('resMatClass'),
+      resMatName: document.getElementById('resMatName'),
+      resVelocity: document.getElementById('resVelocity'),
+      resVelStatusText: document.getElementById('resVelStatusText'),
+      resRating: document.getElementById('resRating'),
+      resTempRating: document.getElementById('resTempRating'),
+      resSupportSpan: document.getElementById('resSupportSpan'),
+      resSupportNote: document.getElementById('resSupportNote'),
+
+      warningBanner: document.getElementById('warningBanner'),
+      warningBannerText: document.getElementById('warningBannerText'),
+
+      gaugeRangeLabel: document.getElementById('gaugeRangeLabel'),
+      gaugeTargetZone: document.getElementById('gaugeTargetZone'),
+      gaugeMarker: document.getElementById('gaugeMarker'),
+      gaugeMarkerDot: document.getElementById('gaugeMarkerDot'),
+      gaugeMidScale: document.getElementById('gaugeMidScale'),
+      gaugeMaxScale: document.getElementById('gaugeMaxScale'),
+
+      valFlowMin: document.getElementById('valFlowMin'),
+      subFlowMin: document.getElementById('subFlowMin'),
+      badgeFlowMin: document.getElementById('badgeFlowMin'),
+      cardFlowMin: document.getElementById('cardFlowMin'),
+      valFlowNorm: document.getElementById('valFlowNorm'),
+      subFlowNorm: document.getElementById('subFlowNorm'),
+      badgeFlowNorm: document.getElementById('badgeFlowNorm'),
+      cardFlowNorm: document.getElementById('cardFlowNorm'),
+      valFlowMax: document.getElementById('valFlowMax'),
+      subFlowMax: document.getElementById('subFlowMax'),
+      badgeFlowMax: document.getElementById('badgeFlowMax'),
+      cardFlowMax: document.getElementById('cardFlowMax'),
+
+      comparisonTableBody: document.getElementById('comparisonTableBody'),
+      btnToggleAllSizes: document.getElementById('btnToggleAllSizes'),
+      specTestPressureBadge: document.getElementById('specTestPressureBadge'),
+      specDetailsGrid: document.getElementById('specDetailsGrid'),
+      engineeringNotesList: document.getElementById('engineeringNotesList'),
+      appendixCGrid: document.getElementById('appendixCGrid'),
+
+      sizingListBody: document.getElementById('sizingListBody'),
+      headerListCount: document.getElementById('headerListCount'),
+      btnClearList: document.getElementById('btnClearList'),
+      btnExportCsv: document.getElementById('btnExportCsv'),
+      btnExportOpenPlant: document.getElementById('btnExportOpenPlant'),
+      btnOpenOpmGuide: document.getElementById('btnOpenOpmGuide'),
+      opmGuideModal: document.getElementById('opmGuideModal'),
+      btnCloseOpmModal: document.getElementById('btnCloseOpmModal'),
+      btnCloseOpmModalFooter: document.getElementById('btnCloseOpmModalFooter'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    /* =========================================================================
+       4. 工具函数 (Toast、持久化、HTML转义、下拉框初始化)
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function saveListToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sizingList));
+      } catch (e) { /* ignore quota errors */ }
+    }
+
+    function loadListFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.sizingList = parsed;
+        }
+      } catch (e) { /* ignore parse errors */ }
+    }
+
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warn: 'bg-amber-600 text-white border-amber-500'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = message;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => div.remove(), 300);
+      }, 2600);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已复制管道位号: ${text}`, 'success');
+      } catch (e) {
+        showToast('复制失败，请手动选中复制', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function populateFluidDropdown() {
+      el.fluidSelect.innerHTML = '';
+      FLUID_GROUPS.forEach(group => {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = group.groupName;
+        group.items.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.code;
+          opt.textContent = `${item.code} — ${item.cn} (${item.en})`;
+          optgroup.appendChild(opt);
+        });
+        el.fluidSelect.appendChild(optgroup);
+      });
+      el.fluidSelect.value = state.fluidCode;
+    }
+
+    function populateFlowUnits(cat) {
+      const isGas = cat === 'gas';
+      const units = isGas
+        ? [
+            { val: 'Nm3/min', label: 'Nm³/min (标况)' },
+            { val: 'Nm3/h',   label: 'Nm³/h (标况)' },
+            { val: 'm3/h',    label: 'm³/h (实际工况)' }
+          ]
+        : [
+            { val: 'm3/h',    label: 'm³/h' },
+            { val: 'L/s',     label: 'L/s' },
+            { val: 'm3/min',  label: 'm³/min' }
+          ];
+      const prev = state.flowUnit;
+      el.flowUnitSelect.innerHTML = '';
+      units.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.val;
+        opt.textContent = u.label;
+        el.flowUnitSelect.appendChild(opt);
+      });
+      if (units.some(u => u.val === prev)) {
+        el.flowUnitSelect.value = prev;
+      } else {
+        state.flowUnit = isGas ? 'Nm3/min' : 'm3/h';
+        el.flowUnitSelect.value = state.flowUnit;
+      }
+    }
+
+    function populateDutyDropdown(cat, keepCurrent = false) {
+      const options = DUTY_OPTIONS[cat] || DUTY_OPTIONS.water;
+      el.dutySelect.innerHTML = '';
+      options.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = `${d.label} [${d.vmin}–${d.vmax} m/s]`;
+        el.dutySelect.appendChild(opt);
+      });
+      if (!keepCurrent || !options.some(d => d.id === state.dutyId)) {
+        state.dutyId = options[0].id;
+      }
+      el.dutySelect.value = state.dutyId;
+      syncDutyVelocity();
+    }
+
+    function syncDutyVelocity() {
+      const fluid = FLUID_MAP[state.fluidCode];
+      const options = DUTY_OPTIONS[fluid.cat] || DUTY_OPTIONS.water;
+      const duty = options.find(d => d.id === state.dutyId) || options[0];
+      if (!state.customVel) {
+        state.vMin = duty.vmin;
+        state.vMax = duty.vmax;
+        el.velMinInput.value = duty.vmin;
+        el.velMaxInput.value = duty.vmax;
+      }
+      if (duty.note) {
+        el.velNoteText.textContent = duty.note;
+        el.velNoteText.classList.remove('hidden');
+      } else {
+        el.velNoteText.classList.add('hidden');
+      }
+    }
+
+    function getWorkingPressure(fluid, matClass) {
+      if (fluid.classWp && fluid.classWp[matClass] !== undefined) {
+        return fluid.classWp[matClass];
+      }
+      return fluid.wp;
+    }
+
+    function renderClassButtons() {
+      const fluid = FLUID_MAP[state.fluidCode];
+      if (!fluid.classes.includes(state.matClass)) {
+        state.matClass = fluid.classes[0];
+      }
+      el.classButtonGroup.innerHTML = '';
+      fluid.classes.forEach(cls => {
+        const spec = MATERIAL_SPECS[cls];
+        const active = cls === state.matClass;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-3 py-2 rounded-xl text-xs font-bold font-mono bg-slate-900 text-amber-400 border border-slate-900 shadow-sm transition cursor-pointer flex items-center gap-1.5'
+          : 'px-3 py-2 rounded-xl text-xs font-semibold font-mono bg-white text-slate-700 border border-slate-300 hover:border-amber-500 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5';
+        btn.innerHTML = `<span>${cls}</span><span class="font-sans font-normal text-[11px] ${active ? 'text-slate-300' : 'text-slate-500'}">${spec.name.split(' ')[0]}</span>`;
+        btn.addEventListener('click', () => {
+          state.matClass = cls;
+          state.manualPipeIndex = null;
+          if (fluid.forceUG && fluid.forceUG[cls]) {
+            state.hdpeInstall = 'underground';
+          }
+          renderClassButtons();
+          recalculate();
+        });
+        el.classButtonGroup.appendChild(btn);
+      });
+
+      if (fluid.classNotes && fluid.classNotes[state.matClass]) {
+        el.classNoteAlert.textContent = `规范提示：${fluid.classNotes[state.matClass]}`;
+        el.classNoteAlert.classList.remove('hidden');
+      } else {
+        el.classNoteAlert.classList.add('hidden');
+      }
+    }
+
+    function updateFactorButtons() {
+      document.querySelectorAll('.factor-btn').forEach(btn => {
+        const f = parseFloat(btn.dataset.factor);
+        if (f === state.designFactor) {
+          btn.className = 'factor-btn py-2 px-3 rounded-lg text-xs font-semibold bg-slate-900 text-amber-400 shadow-sm transition cursor-pointer';
+        } else {
+          btn.className = 'factor-btn py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+    }
+
+    function updateInstallButtons() {
+      document.querySelectorAll('.install-btn').forEach(btn => {
+        const mode = btn.dataset.install;
+        if (mode === state.hdpeInstall) {
+          btn.className = 'install-btn py-1.5 px-2.5 rounded-md text-xs font-semibold bg-slate-900 text-amber-400 shadow-sm transition cursor-pointer';
+        } else {
+          btn.className = 'install-btn py-1.5 px-2.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+    }
+
+    /* =========================================================================
+       5. 核心计算引擎
+       ========================================================================= */
+    function selectHdpePn(fluid, matClass, wpKpa, installMode) {
+      const minRequiredPn = (fluid.minPN && fluid.minPN[matClass]) ? fluid.minPN[matClass] : 6.3;
+      let chosen = null;
+      for (const row of HDPE_PN_TABLE) {
+        const rating = installMode === 'underground' ? row.under : row.above;
+        if (row.pn >= minRequiredPn && rating >= wpKpa) {
+          chosen = { ...row, effectiveRating: rating, exceeded: false };
+          break;
+        }
+      }
+      if (!chosen) {
+        const maxRow = HDPE_PN_TABLE[HDPE_PN_TABLE.length - 1];
+        const rating = installMode === 'underground' ? maxRow.under : maxRow.above;
+        chosen = { ...maxRow, effectiveRating: rating, exceeded: true };
+      }
+      return chosen;
+    }
+
+    function computeActualNormalFlowM3s(fluid) {
+      const val = parseFloat(state.flowValue);
+      if (isNaN(val) || val <= 0) return { m3s: 0, m3h: 0, isNormalGasUnit: false };
+
+      const isGas = fluid.cat === 'gas';
+      const u = state.flowUnit;
+      let m3hActual = 0;
+      let isNormalGasUnit = false;
+
+      if (isGas && (u === 'Nm3/min' || u === 'Nm3/h')) {
+        isNormalGasUnit = true;
+        const qNormalM3h = u === 'Nm3/min' ? val * 60 : val;
+        const Pg = Math.max(0, parseFloat(state.gasPressKpaG) || 0);
+        const T = parseFloat(state.gasTempC);
+        const tempC = isNaN(T) ? 25 : T;
+        m3hActual = qNormalM3h * (101.325 / (Pg + 101.325)) * ((tempC + 273.15) / 273.15);
+      } else {
+        if (u === 'm3/h') m3hActual = val;
+        else if (u === 'L/s') m3hActual = val * 3.6;
+        else if (u === 'm3/min') m3hActual = val * 60;
+      }
+
+      return { m3s: m3hActual / 3600, m3h: m3hActual, isNormalGasUnit };
+    }
+
+    function calcVelocity(qM3s, idMm) {
+      if (idMm <= 0 || qM3s <= 0) return 0;
+      const area = Math.PI * Math.pow(idMm / 1000, 2) / 4;
+      return qM3s / area;
+    }
+
+    function autoSelectPipeIndex(catalog, qDesignM3s, vMin, vMax) {
+      if (!catalog.length) return 0;
+      const vMid = (vMin + vMax) / 2;
+      let bestInIdx = -1;
+      let bestInDiff = Infinity;
+      let bestOutIdx = 0;
+      let bestOutDist = Infinity;
+
+      catalog.forEach((pipe, idx) => {
+        if (pipe.restricted) return; // 自动选径跳过 EDB-008 黑色金属禁用规格 (DN32/65/90/125)
+        const v = calcVelocity(qDesignM3s, pipe.id);
+        if (v >= vMin && v <= vMax) {
+          const diff = Math.abs(v - vMid);
+          if (diff < bestInDiff) {
+            bestInDiff = diff;
+            bestInIdx = idx;
+          }
+        } else {
+          const dist = v < vMin ? (vMin - v) / vMin : (v - vMax) / vMax;
+          if (dist < bestOutDist) {
+            bestOutDist = dist;
+            bestOutIdx = idx;
+          }
+        }
+      });
+
+      return bestInIdx !== -1 ? bestInIdx : bestOutIdx;
+    }
+
+    function evaluateVelocityStatus(v, vMin, vMax, isSlurry) {
+      if (v <= 0) return { code: 'none', text: '无流量', badgeClass: 'bg-slate-200 text-slate-600' };
+      if (v >= vMin && v <= vMax) {
+        return { code: 'ok', text: '符合规范', badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200' };
+      }
+      if (v < vMin) {
+        return {
+          code: 'low',
+          text: isSlurry ? '偏低 (沉降风险)' : '流速偏低',
+          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300'
+        };
+      }
+      return {
+        code: 'high',
+        text: isSlurry ? '偏高 (磨损风险)' : '流速偏高',
+        badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200'
+      };
+    }
+
+    function recalculate() {
+      const fluid = FLUID_MAP[state.fluidCode];
+      const spec = MATERIAL_SPECS[state.matClass];
+      const wpKpa = getWorkingPressure(fluid, state.matClass);
+      const isHdpe = spec.family === 'hdpe';
+      const isSlurry = fluid.cat === 'slurry';
+
+      // 1. 流体元信息栏
+      el.fluidMetaBar.innerHTML = `
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-slate-700">代号: <b>${fluid.code}</b></span>
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-slate-700">工作压力: <b>${wpKpa > 0 ? wpKpa + ' kPa' : '无压 (N/A)'}</b></span>
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600">${fluid.groupName.split(' ')[0]}</span>
+      `;
+
+      // 2. HDPE 面板与 PN 选级
+      let hdpePnObj = null;
+      if (isHdpe) {
+        el.hdpeInstallBox.classList.remove('hidden');
+        updateInstallButtons();
+        hdpePnObj = selectHdpePn(fluid, state.matClass, wpKpa, state.hdpeInstall);
+        el.hdpeAutoPnBadge.textContent = `PN${hdpePnObj.pn} (SDR${hdpePnObj.sdr})`;
+        const modeText = state.hdpeInstall === 'underground' ? '埋地安装' : '地上安装 (@35°C降额)';
+        el.hdpeDerateHint.textContent = `${modeText}下，PN${hdpePnObj.pn} 允许额定压力为 ${hdpePnObj.effectiveRating} kPa（当前工作压力 ${wpKpa} kPa）。`;
+      } else {
+        el.hdpeInstallBox.classList.add('hidden');
+      }
+
+      // 3. 气体换算
+      const flowData = computeActualNormalFlowM3s(fluid);
+      if (flowData.isNormalGasUnit) {
+        el.gasConditionBox.classList.remove('hidden');
+        el.gasConvertedReadout.textContent = `折算实际工况流量: ${flowData.m3h.toFixed(2)} m³/h (${(flowData.m3h / 60).toFixed(3)} m³/min)`;
+      } else {
+        el.gasConditionBox.classList.add('hidden');
+      }
+
+      // 4. 流速范围
+      const vMin = Math.max(0.05, parseFloat(state.vMin) || 0.5);
+      const vMax = Math.max(vMin + 0.05, parseFloat(state.vMax) || 2.5);
+
+      // 5. 管径目录并选径
+      const catalog = getPipeCatalog(state.matClass, hdpePnObj);
+      const qNormalM3s = flowData.m3s;
+      const qDesignM3s = qNormalM3s * state.designFactor;
+
+      const autoIdx = autoSelectPipeIndex(catalog, qDesignM3s, vMin, vMax);
+      let activeIdx = autoIdx;
+      const isManual = state.manualPipeIndex !== null && state.manualPipeIndex >= 0 && state.manualPipeIndex < catalog.length;
+      if (isManual) {
+        activeIdx = state.manualPipeIndex;
+        el.manualOverrideBadge.classList.remove('hidden');
+        el.btnResetAutoSize.classList.remove('hidden');
+      } else {
+        state.manualPipeIndex = null;
+        el.manualOverrideBadge.classList.add('hidden');
+        el.btnResetAutoSize.classList.add('hidden');
+      }
+
+      const selectedPipe = catalog[activeIdx];
+      const vDesign = calcVelocity(qDesignM3s, selectedPipe.id);
+      const v08 = calcVelocity(qNormalM3s * 0.8, selectedPipe.id);
+      const v10 = calcVelocity(qNormalM3s * 1.0, selectedPipe.id);
+      const v12 = calcVelocity(qNormalM3s * 1.2, selectedPipe.id);
+
+      // 6. 管道位号 (PS-001 §3.1)
+      const seqClean = (state.lineSeq || '001').trim() || '001';
+      const suffixPart = state.lineSuffix ? `-${state.lineSuffix}` : '';
+      const lineTag = `${selectedPipe.tagSize}-${fluid.code}-${state.matClass}-${seqClean}${suffixPart}`;
+
+      // 7. 额定压力与试压压力
+      const ratedPressureKpa = isHdpe ? hdpePnObj.effectiveRating : spec.ratingKpa;
+      const testPressureKpa = ratedPressureKpa > 0 ? Math.round(ratedPressureKpa * spec.testFactor) : 0;
+
+      // 8. 支吊架间距
+      let supportSpanText = '按厂家规范';
+      let supportNoteText = '热塑性/非标管道由供应商确定';
+      if (spec.family === 'steel' || spec.family === 'rubber_steel' || spec.family === 'ss') {
+        if (selectedPipe.dn && STEEL_SUPPORT_SPAN[selectedPipe.dn]) {
+          supportSpanText = `${STEEL_SUPPORT_SPAN[selectedPipe.dn].toFixed(1)} m`;
+          supportNoteText = 'EDB-008 Table 11.1 (SG=1.0基准)';
+        } else if (selectedPipe.dn && selectedPipe.dn < 25) {
+          supportSpanText = '≤ 2.5 m';
+          supportNoteText = '小口径钢管参照 DN25 及以下';
+        } else if (selectedPipe.dn && selectedPipe.dn > 600) {
+          supportSpanText = '> 11.0 m (专项核算)';
+          supportNoteText = '大口径按 AS 4041 专项计算';
+        }
+      }
+
+      // 9. 更新顶部核心结果卡片
+      el.resPipeSize.textContent = selectedPipe.label;
+      el.resPipeId.textContent = `外径 OD ${selectedPipe.od} mm · 实际内径 ID ${selectedPipe.id} mm`;
+      el.resLineTag.textContent = lineTag;
+      el.resFromText.textContent = (state.fromLoc || '').trim() || '未填写起点';
+      el.resToText.textContent = (state.toLoc || '').trim() || '未填写终点';
+      el.resMatClass.textContent = state.matClass;
+      el.resMatName.textContent = spec.name;
+
+      const designStatus = evaluateVelocityStatus(vDesign, vMin, vMax, isSlurry);
+      el.resVelocity.textContent = `${vDesign.toFixed(2)} m/s`;
+      el.resVelocity.className = `mt-1 text-sm sm:text-base font-bold font-mono tabular-nums ${
+        designStatus.code === 'ok' ? 'text-emerald-400' : (designStatus.code === 'low' ? 'text-amber-400' : 'text-rose-400')
+      }`;
+      el.resVelStatusText.textContent = `${designStatus.text} (${state.designFactor}×基准)`;
+
+      el.resRating.textContent = ratedPressureKpa > 0 ? `${ratedPressureKpa} kPa` : '无压重力流';
+      el.resTempRating.textContent = `最高温度 ${spec.ratingTemp}`;
+      el.resSupportSpan.textContent = supportSpanText;
+      el.resSupportNote.textContent = supportNoteText;
+
+      // 10. 警告横幅
+      const warnings = [];
+      if (selectedPipe.restricted) {
+        warnings.push(`当前手动选用的 ${selectedPipe.label} 属于 EDB-008 §11.1 黑色金属管道禁用规格 (DN32/DN65/DN90/DN125)，建议优先选用相邻常规管径。`);
+      }
+      if (designStatus.code === 'low') {
+        warnings.push(`当前基准流速 (${vDesign.toFixed(2)} m/s) 低于规范推荐下限 (${vMin} m/s)${isSlurry ? '，矿浆存在固体颗粒沉降堵管风险，请核实最小临界沉降流速' : ''}。`);
+      } else if (designStatus.code === 'high') {
+        warnings.push(`当前基准流速 (${vDesign.toFixed(2)} m/s) 高于规范推荐上限 (${vMax} m/s)${isSlurry ? '，高流速将加剧管壁与弯头冲刷磨损' : '，摩阻损失偏大'}。`);
+      }
+      if (isHdpe && hdpePnObj.exceeded) {
+        warnings.push(`工作压力 (${wpKpa} kPa) 超出当前敷设条件下 HDPE PN16 最大允许压力 (${hdpePnObj.effectiveRating} kPa)，请改用埋地敷设或切换金属管材等级！`);
+      }
+      if (fluid.code === 'POT' && state.matClass === 'P2' && state.hdpeInstall === 'aboveground') {
+        warnings.push(`依据 PS-001 Appendix A，生活水 (POT) 采用 P2 等级仅限埋地使用 (U/G only)，地上部分请改选 G2 或 P7。`);
+      }
+      if (fluid.code === 'RW' && state.matClass === 'P2' && state.hdpeInstall === 'aboveground') {
+        warnings.push(`依据 PS-001 Appendix A，原水 (RW) 采用 P2 等级仅限埋地使用 (PN10 U/G only)，地上部分请改选 B2。`);
+      }
+      if (warnings.length > 0) {
+        el.warningBanner.classList.remove('hidden');
+        const isCritical = designStatus.code === 'high' || (isHdpe && hdpePnObj.exceeded);
+        el.warningBanner.className = isCritical
+          ? 'rounded-xl border px-4 py-3 text-xs font-medium flex items-start gap-2.5 bg-rose-50 border-rose-200 text-rose-800'
+          : 'rounded-xl border px-4 py-3 text-xs font-medium flex items-start gap-2.5 bg-amber-50 border-amber-200 text-amber-900';
+        el.warningBannerText.innerHTML = warnings.join('<br/>');
+      } else {
+        el.warningBanner.classList.add('hidden');
+      }
+
+      // 11. 流速可视化仪表条
+      const gaugeMax = Math.max(vMax * 1.6, vDesign * 1.25, 1.0);
+      const zoneLeftPct = Math.min(100, (vMin / gaugeMax) * 100);
+      const zoneWidthPct = Math.min(100 - zoneLeftPct, ((vMax - vMin) / gaugeMax) * 100);
+      const markerPct = Math.min(99, Math.max(1, (vDesign / gaugeMax) * 100));
+
+      el.gaugeRangeLabel.textContent = `推荐范围: ${vMin.toFixed(2)} ~ ${vMax.toFixed(2)} m/s`;
+      el.gaugeTargetZone.style.left = `${zoneLeftPct}%`;
+      el.gaugeTargetZone.style.width = `${zoneWidthPct}%`;
+      el.gaugeMarker.style.left = `${markerPct}%`;
+      el.gaugeMarkerDot.className = `w-3.5 h-3.5 rounded-full border-2 border-white shadow absolute top-1/2 -translate-y-1/2 -translate-x-1/2 ${
+        designStatus.code === 'ok' ? 'bg-emerald-500' : (designStatus.code === 'low' ? 'bg-amber-500' : 'bg-rose-500')
+      }`;
+      el.gaugeMidScale.textContent = `${(gaugeMax / 2).toFixed(1)} m/s`;
+      el.gaugeMaxScale.textContent = `${gaugeMax.toFixed(1)} m/s`;
+
+      // 12. 三工况流速校核卡片
+      const updateFlowCard = (v, mult, valEl, subEl, badgeEl, cardEl) => {
+        const st = evaluateVelocityStatus(v, vMin, vMax, isSlurry);
+        valEl.textContent = `${v.toFixed(2)} m/s`;
+        subEl.textContent = `${(flowData.m3h * mult).toFixed(1)} m³/h`;
+        badgeEl.textContent = st.text;
+        badgeEl.className = `px-2 py-0.5 text-[10px] font-semibold rounded-full ${st.badgeClass}`;
+        const isBase = Math.abs(mult - state.designFactor) < 0.01;
+        cardEl.className = isBase
+          ? 'rounded-xl border-2 border-amber-400 bg-amber-50/40 p-3.5 shadow-sm'
+          : 'rounded-xl border border-slate-200 bg-slate-50 p-3.5';
+      };
+      updateFlowCard(v08, 0.8, el.valFlowMin, el.subFlowMin, el.badgeFlowMin, el.cardFlowMin);
+      updateFlowCard(v10, 1.0, el.valFlowNorm, el.subFlowNorm, el.badgeFlowNorm, el.cardFlowNorm);
+      updateFlowCard(v12, 1.2, el.valFlowMax, el.subFlowMax, el.badgeFlowMax, el.cardFlowMax);
+
+      // 13. 相邻/全系列管径对比表
+      const startIdx = state.showAllSizes ? 0 : Math.max(0, activeIdx - 3);
+      const endIdx = state.showAllSizes ? catalog.length - 1 : Math.min(catalog.length - 1, activeIdx + 3);
+      if (el.btnToggleAllSizes) {
+        el.btnToggleAllSizes.textContent = state.showAllSizes
+          ? `收起为相邻管径 (共 ${catalog.length} 档)`
+          : `展开全系列管径 (共 ${catalog.length} 档)`;
+      }
+      el.comparisonTableBody.innerHTML = '';
+      for (let i = startIdx; i <= endIdx; i++) {
+        const p = catalog[i];
+        const v = calcVelocity(qDesignM3s, p.id);
+        const st = evaluateVelocityStatus(v, vMin, vMax, isSlurry);
+        const isSelected = i === activeIdx;
+        const isAuto = i === autoIdx;
+        const tr = document.createElement('tr');
+        tr.className = isSelected
+          ? 'bg-amber-50/90 font-semibold cursor-pointer transition'
+          : (p.restricted ? 'bg-slate-50/70 text-slate-500 hover:bg-slate-100 cursor-pointer transition' : 'hover:bg-slate-50 cursor-pointer transition');
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-mono text-slate-900">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span>${p.label}</span>
+              ${isAuto ? '<span class="px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-slate-900 text-amber-400">自动推荐</span>' : ''}
+              ${isSelected && !isAuto ? '<span class="px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-amber-500 text-slate-950">当前试算</span>' : ''}
+              ${p.restricted ? '<span class="px-1.5 py-0.5 text-[10px] font-sans font-medium rounded bg-slate-200 text-slate-600" title="EDB-008 §11.1 黑色金属禁用规格">EDB-008禁用</span>' : ''}
+            </div>
+          </td>
+          <td class="py-2.5 px-3 font-mono text-slate-700">${p.od.toFixed(1)}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-600">${p.wtText}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-900 font-semibold">${p.id.toFixed(1)}</td>
+          <td class="py-2.5 px-3 font-mono font-bold ${st.code === 'ok' ? 'text-emerald-700' : (st.code === 'low' ? 'text-amber-700' : 'text-rose-700')}">${v.toFixed(2)}</td>
+          <td class="py-2.5 px-4 text-right">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${st.badgeClass}">${st.text}</span>
+          </td>
+        `;
+        tr.addEventListener('click', () => {
+          state.manualPipeIndex = (i === autoIdx) ? null : i;
+          recalculate();
+        });
+        el.comparisonTableBody.appendChild(tr);
+      }
+
+      // 14. 详细材料规范卡片
+      el.specTestPressureBadge.textContent = testPressureKpa > 0
+        ? `试压要求: ${testPressureKpa} kPa (${spec.testFactor}×额定压力)`
+        : '试压要求: 闭水/严密性检验 (无压)';
+
+      el.specDetailsGrid.innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">管材标准 (Pipe)</div>
+          <div class="mt-1 text-slate-800 leading-relaxed">${spec.pipe}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">法兰标准 (Flanges)</div>
+          <div class="mt-1 text-slate-800 leading-relaxed">${spec.flange}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">管件与弯头 (Fittings)</div>
+          <div class="mt-1 text-slate-800 leading-relaxed">${spec.fittings}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">连接方式与螺栓 (Joint &amp; Bolting)</div>
+          <div class="mt-1 text-slate-800 leading-relaxed">${spec.joint} · 螺栓: ${spec.bolting}</div>
+        </div>
+      `;
+
+      // 15. 特殊工程注意事项
+      const notes = [...spec.notes];
+      if (['CN', 'CAU', 'HCL'].includes(fluid.code)) {
+        notes.unshift('【强制安全要求】氰化物 (CN)、烧碱 (CAU) 和盐酸 (HCL) 管道的所有法兰必须加装半透明卡扣式防喷溅泄漏保护套 (Translucent snap-on flange leak shields)。');
+      }
+      if (fluid.code === 'FO') {
+        notes.unshift('【强制规范】燃料油/柴油 (FO) 管道仅允许采用无缝钢管 (Seamless piping only)。');
+      }
+      if (isSlurry) {
+        notes.push('矿浆泵吸入口偏心大小头必须“底平”安装 (Flat side down) 以防止固体沉积；应避免死管段 (Dead legs)，低点设排污与冲洗口 (≥DN50)。');
+        notes.push('矿浆管道磁力流量计 (Magflow) 宜安装在满管垂直管段，上游保留 ≥5D、下游 ≥3D 直管段 (EDB-008 §11.8)。');
+      } else if (fluid.cat === 'water' || fluid.cat === 'reagent') {
+        notes.push('溶液/清水泵吸入口偏心大小头必须“顶平”安装 (Flat side up) 以防气囊积聚，并可在管底彻底排空 (EDB-008 §11.4)。');
+      } else if (fluid.cat === 'gas') {
+        notes.push('压缩空气系统低点及标高变化处须设排液腿和自动疏水阀 (EDB-008 §11.6)。');
+      }
+      if (fluid.code === 'FW') {
+        notes.push('消防水 (FW) 管道须按法定要求及 AS 2941 / AS 2118 进行水压试验。');
+      }
+      el.engineeringNotesList.innerHTML = notes.map(n => `<li>${n}</li>`).join('');
+
+      // 16. Appendix C 配套附件
+      const appC = APPENDIX_C_MAP[fluid.code] || {};
+      const appCItems = [
+        { title: '软管类型 (Hose)', val: appC.hose ? HOSE_DESC[appC.hose] : '无标准软管要求 / 刚性配管' },
+        { title: '软管接头 (Hose Conn.)', val: appC.conn ? HOSE_CONN_DESC[appC.conn] : '不适用 (N/A)' },
+        { title: '法兰垫片 (Gasket)', val: appC.gasket ? GASKET_DESC[appC.gasket] : '不适用 (N/A)' },
+        { title: '螺纹密封剂 (Sealant)', val: appC.sealant ? SEALANT_DESC[appC.sealant] : '不适用 (N/A)' },
+        { title: 'Victaulic 密封圈', val: appC.vic ? VICTAULIC_DESC[appC.vic] : '不适用 (非卡箍连接)' }
+      ];
+      el.appendixCGrid.innerHTML = appCItems.map(item => `
+        <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5">
+          <div class="text-[11px] font-semibold text-slate-500">${item.title}</div>
+          <div class="mt-0.5 text-slate-800 leading-snug">${item.val}</div>
+        </div>
+      `).join('');
+
+      // 保存最新计算快照（包含 OpenPlant V8i 所需的纯数值结构化字段）
+      const dutyObj = (DUTY_OPTIONS[fluid.cat] || DUTY_OPTIONS.water).find(d => d.id === state.dutyId);
+      const opTempNum = fluid.cat === 'gas' ? (parseFloat(state.gasTempC) || 25) : 25;
+      state.lastCalc = {
+        id: Date.now(),
+        lineTag,
+        unitNo: (state.unitNo || '').trim(),
+        fromLoc: (state.fromLoc || '').trim(),
+        toLoc: (state.toLoc || '').trim(),
+        lineSeq: seqClean,
+        insulation: state.lineSuffix || '',
+        fluidCode: fluid.code,
+        fluidEn: fluid.en,
+        fluidName: `${fluid.code} ${fluid.cn}`,
+        dutyLabel: dutyObj ? dutyObj.label.split(' ')[0] : '-',
+        designFactor: `${state.designFactor}×`,
+        inputFlow: `${state.flowValue} ${state.flowUnit}`,
+        actualFlowM3h: +(flowData.m3h * state.designFactor).toFixed(2),
+        matClass: state.matClass,
+        pipeSize: selectedPipe.label,
+        nominalSizeNum: Number(selectedPipe.tagSize) || selectedPipe.od,
+        pipeOdNum: selectedPipe.od,
+        pipeId: selectedPipe.id.toFixed(1),
+        pipeIdNum: selectedPipe.id,
+        velocity: `${vDesign.toFixed(2)} m/s`,
+        velocityNum: +vDesign.toFixed(2),
+        velStatus: designStatus.text,
+        wpKpa: wpKpa > 0 ? `${wpKpa} kPa` : 'N/A',
+        opPressNum: wpKpa || 0,
+        designPressNum: ratedPressureKpa || 0,
+        testPressNum: testPressureKpa || 0,
+        opTempNum,
+        designTempNum: spec.ratingTempNum || 40,
+        pressureClass: isHdpe && hdpePnObj ? `PN${hdpePnObj.pn}` : ''
+      };
+    }
+
+    /* =========================================================================
+       6. 选型清单管理与 CSV 导出 (普通工程表 + OpenPlant V8i 专用表)
+       ========================================================================= */
+    function renderSizingList() {
+      el.headerListCount.textContent = state.sizingList.length;
+      if (!state.sizingList.length) {
+        el.sizingListBody.innerHTML = `
+          <tr>
+            <td colspan="12" class="py-8 text-center text-slate-400">
+              暂无记录。请在左侧配置参数与起止点 (From/To) 后点击“加入下方选型清单”。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      el.sizingListBody.innerHTML = state.sizingList.map((row, idx) => `
+        <tr class="hover:bg-slate-50 align-middle">
+          <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(row.lineTag)}</td>
+          <td class="py-2 px-2.5">
+            <input type="text" data-idx="${idx}" data-field="unitNo" value="${escapeHtml(row.unitNo || '')}" placeholder="-"
+              class="inline-edit-cell w-14 rounded border border-transparent hover:border-slate-300 focus:border-amber-500 bg-transparent focus:bg-white px-1.5 py-1 text-xs font-mono text-slate-700 outline-none" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="text" data-idx="${idx}" data-field="fromLoc" value="${escapeHtml(row.fromLoc || '')}" placeholder="输入起点 From..."
+              class="inline-edit-cell w-full min-w-[140px] rounded border border-transparent hover:border-slate-300 focus:border-amber-500 bg-transparent focus:bg-white px-1.5 py-1 text-xs text-slate-800 outline-none" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="text" data-idx="${idx}" data-field="toLoc" value="${escapeHtml(row.toLoc || '')}" placeholder="输入终点 To..."
+              class="inline-edit-cell w-full min-w-[140px] rounded border border-transparent hover:border-slate-300 focus:border-amber-500 bg-transparent focus:bg-white px-1.5 py-1 text-xs text-slate-800 outline-none" />
+          </td>
+          <td class="py-2 px-3 text-slate-800 whitespace-nowrap">${escapeHtml(row.fluidName)}</td>
+          <td class="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(row.inputFlow)}</td>
+          <td class="py-2 px-2.5 font-mono font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(row.matClass)}</td>
+          <td class="py-2 px-3 font-mono font-bold text-amber-700 whitespace-nowrap">${escapeHtml(row.pipeSize)}</td>
+          <td class="py-2 px-2.5 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(row.pipeId)}</td>
+          <td class="py-2 px-3 font-mono text-slate-800 whitespace-nowrap">${escapeHtml(row.velocity)} <span class="text-[10px] text-slate-500">(${escapeHtml(row.velStatus)})</span></td>
+          <td class="py-2 px-2.5 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(row.wpKpa)}</td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">
+            <button type="button" data-del="${idx}" class="del-row-btn text-xs text-rose-600 hover:text-rose-800 font-medium cursor-pointer">删除</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // 表格内直接编辑 From / To / Unit
+      document.querySelectorAll('.inline-edit-cell').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const i = parseInt(inp.dataset.idx, 10);
+          const field = inp.dataset.field;
+          if (state.sizingList[i]) {
+            state.sizingList[i][field] = inp.value.trim();
+            saveListToStorage();
+          }
+        });
+      });
+
+      document.querySelectorAll('.del-row-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.del, 10);
+          state.sizingList.splice(i, 1);
+          saveListToStorage();
+          renderSizingList();
+          showToast('已删除该条选型记录', 'info');
+        });
+      });
+    }
+
+    function downloadCsvFile(csvContent, filename) {
+      // UTF-8 BOM 确保 Excel 与 OpenPlant V8i (.NET StreamReader) 正确识别中文
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeCsvCell(val) {
+      const s = String(val ?? '');
+      if (/[",\r\n]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    // 导出 1：中文工程汇总清单 CSV
+    function exportSizingListCsv() {
+      if (!state.sizingList.length) {
+        showToast('清单为空，请先添加选型记录再导出', 'warn');
+        return;
+      }
+      const headers = [
+        '管道位号(Line Tag)', '工段号(Unit)', '起点(From)', '终点(To)',
+        '流体类型', '管段工况', '选径系数', '输入流量', '管道材料等级',
+        '选定管径', '实际内径(mm)', '基准流速', '合规状态', '工作压力', '设计压力(kPa)', '试压压力(kPa)'
+      ];
+      const lines = [
+        headers.map(escapeCsvCell).join(','),
+        ...state.sizingList.map(r => [
+          r.lineTag, r.unitNo || '', r.fromLoc || '', r.toLoc || '',
+          r.fluidName, r.dutyLabel, r.designFactor, r.inputFlow, r.matClass,
+          r.pipeSize, r.pipeId, r.velocity, r.velStatus, r.wpKpa,
+          r.designPressNum ?? '', r.testPressNum ?? ''
+        ].map(escapeCsvCell).join(','))
+      ];
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadCsvFile(lines.join('\r\n'), `Akyem_Piping_Sizing_List_${dateStr}.csv`);
+      showToast(`已成功导出 ${state.sizingList.length} 条工程清单记录`, 'success');
+    }
+
+    // 导出 2：Bentley OpenPlant Modeler V8i 标准导入 CSV (PIPING_NETWORK_SYSTEM)
+    function exportOpenPlantV8iCsv() {
+      if (!state.sizingList.length) {
+        showToast('清单为空，请先添加选型记录再导出', 'warn');
+        return;
+      }
+      // 严格遵循 OpenPlant V8i ECProperty 列名规范，纯数值无单位后缀
+      const headers = [
+        'NAME',
+        'UNIT',
+        'SERVICE',
+        'NUMBER',
+        'SPECIFICATION',
+        'NOMINAL_DIAMETER',
+        'INSULATION',
+        'FROM',
+        'TO',
+        'OPERATING_PRESSURE',
+        'DESIGN_PRESSURE',
+        'TEST_PRESSURE',
+        'OPERATING_TEMPERATURE',
+        'DESIGN_TEMPERATURE',
+        'FLOW_RATE',
+        'VELOCITY',
+        'PIPE_ID_MM',
+        'PRESSURE_CLASS',
+        'DESCRIPTION'
+      ];
+
+      const lines = [
+        headers.join(','),
+        ...state.sizingList.map(r => {
+          const descParts = [r.fluidEn || r.fluidName, r.pipeSize];
+          if (r.fromLoc || r.toLoc) {
+            descParts.push(`${r.fromLoc || '?'} -> ${r.toLoc || '?'}`);
+          }
+          return [
+            r.lineTag,
+            r.unitNo || '00',
+            r.fluidCode,
+            r.lineSeq || '001',
+            r.matClass,
+            r.nominalSizeNum ?? '',
+            r.insulation || '',
+            r.fromLoc || '',
+            r.toLoc || '',
+            r.opPressNum ?? 0,
+            r.designPressNum ?? 0,
+            r.testPressNum ?? 0,
+            r.opTempNum ?? 25,
+            r.designTempNum ?? 40,
+            r.actualFlowM3h ?? '',
+            r.velocityNum ?? '',
+            r.pipeIdNum ?? '',
+            r.pressureClass || '',
+            descParts.join(' | ')
+          ].map(escapeCsvCell).join(',');
+        })
+      ];
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadCsvFile(lines.join('\r\n'), `Akyem_LineList_OpenPlant_V8i_${dateStr}.csv`);
+      showToast(`已导出 OpenPlant V8i 管线导入表 (${state.sizingList.length} 条)`, 'success');
+    }
+
+    /* =========================================================================
+       7. 事件绑定与初始化
+       ========================================================================= */
+    function loadDefaultDemo() {
+      state.fluidCode = 'SL';
+      state.dutyId = 'mill_disch';
+      state.customVel = false;
+      state.flowValue = 500;
+      state.flowUnit = 'm3/h';
+      state.designFactor = 1.0;
+      state.matClass = 'R3';
+      state.hdpeInstall = 'aboveground';
+      state.unitNo = '310';
+      state.fromLoc = '310-PP-001 (磨机排矿泵)';
+      state.toLoc = '310-CY-001 (旋流器给料箱)';
+      state.lineSeq = '001';
+      state.lineSuffix = '';
+      state.manualPipeIndex = null;
+
+      el.fluidSelect.value = state.fluidCode;
+      el.customVelToggle.checked = false;
+      el.velMinInput.disabled = true;
+      el.velMaxInput.disabled = true;
+      el.flowInput.value = state.flowValue;
+      el.unitInput.value = state.unitNo;
+      el.fromInput.value = state.fromLoc;
+      el.toInput.value = state.toLoc;
+      el.lineSeqInput.value = state.lineSeq;
+      el.lineSuffixSelect.value = state.lineSuffix;
+
+      const fluid = FLUID_MAP[state.fluidCode];
+      populateFlowUnits(fluid.cat);
+      populateDutyDropdown(fluid.cat, true);
+      renderClassButtons();
+      updateFactorButtons();
+      recalculate();
+    }
+
+    function openOpmModal() {
+      el.opmGuideModal.classList.remove('hidden');
+      el.opmGuideModal.classList.add('flex');
+    }
+
+    function closeOpmModal() {
+      el.opmGuideModal.classList.add('hidden');
+      el.opmGuideModal.classList.remove('flex');
+    }
+
+    function bindEvents() {
+      el.fluidSelect.addEventListener('change', () => {
+        state.fluidCode = el.fluidSelect.value;
+        state.manualPipeIndex = null;
+        const fluid = FLUID_MAP[state.fluidCode];
+        state.matClass = fluid.classes[0];
+        if (fluid.forceUG && fluid.forceUG[state.matClass]) {
+          state.hdpeInstall = 'underground';
+        }
+        if (fluid.cat === 'gas') {
+          state.gasPressKpaG = fluid.wp;
+          el.gasPressInput.value = fluid.wp;
+        }
+        populateFlowUnits(fluid.cat);
+        populateDutyDropdown(fluid.cat, false);
+        renderClassButtons();
+        recalculate();
+      });
+
+      el.dutySelect.addEventListener('change', () => {
+        state.dutyId = el.dutySelect.value;
+        state.manualPipeIndex = null;
+        syncDutyVelocity();
+        recalculate();
+      });
+
+      el.customVelToggle.addEventListener('change', () => {
+        state.customVel = el.customVelToggle.checked;
+        el.velMinInput.disabled = !state.customVel;
+        el.velMaxInput.disabled = !state.customVel;
+        if (!state.customVel) syncDutyVelocity();
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+
+      el.velMinInput.addEventListener('input', () => {
+        state.vMin = parseFloat(el.velMinInput.value) || 0.1;
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+      el.velMaxInput.addEventListener('input', () => {
+        state.vMax = parseFloat(el.velMaxInput.value) || 1.0;
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+
+      el.flowInput.addEventListener('input', () => {
+        state.flowValue = el.flowInput.value;
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+      el.flowUnitSelect.addEventListener('change', () => {
+        state.flowUnit = el.flowUnitSelect.value;
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+
+      el.gasPressInput.addEventListener('input', () => {
+        state.gasPressKpaG = el.gasPressInput.value;
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+      el.gasTempInput.addEventListener('input', () => {
+        state.gasTempC = el.gasTempInput.value;
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+
+      document.querySelectorAll('.factor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.designFactor = parseFloat(btn.dataset.factor);
+          state.manualPipeIndex = null;
+          updateFactorButtons();
+          recalculate();
+        });
+      });
+
+      document.querySelectorAll('.install-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hdpeInstall = btn.dataset.install;
+          state.manualPipeIndex = null;
+          updateInstallButtons();
+          recalculate();
+        });
+      });
+
+      // From / To / Unit 实时同步
+      el.fromInput.addEventListener('input', () => {
+        state.fromLoc = el.fromInput.value;
+        recalculate();
+      });
+      el.toInput.addEventListener('input', () => {
+        state.toLoc = el.toInput.value;
+        recalculate();
+      });
+      el.unitInput.addEventListener('input', () => {
+        state.unitNo = el.unitInput.value;
+        recalculate();
+      });
+      el.btnSwapFromTo.addEventListener('click', () => {
+        const tmp = state.fromLoc;
+        state.fromLoc = state.toLoc;
+        state.toLoc = tmp;
+        el.fromInput.value = state.fromLoc;
+        el.toInput.value = state.toLoc;
+        recalculate();
+      });
+
+      el.lineSeqInput.addEventListener('input', () => {
+        state.lineSeq = el.lineSeqInput.value;
+        recalculate();
+      });
+      el.lineSuffixSelect.addEventListener('change', () => {
+        state.lineSuffix = el.lineSuffixSelect.value;
+        recalculate();
+      });
+
+      el.btnResetAutoSize.addEventListener('click', () => {
+        state.manualPipeIndex = null;
+        recalculate();
+      });
+
+      if (el.btnToggleAllSizes) {
+        el.btnToggleAllSizes.addEventListener('click', () => {
+          state.showAllSizes = !state.showAllSizes;
+          recalculate();
+        });
+      }
+
+      el.btnCopyTag.addEventListener('click', () => {
+        copyTextFallback(el.resLineTag.textContent);
+      });
+
+      el.btnAddToList.addEventListener('click', () => {
+        if (!state.lastCalc) return;
+        state.sizingList.push({ ...state.lastCalc });
+        saveListToStorage();
+        renderSizingList();
+        const num = parseInt(state.lineSeq, 10);
+        if (!isNaN(num)) {
+          state.lineSeq = String(num + 1).padStart(3, '0');
+          el.lineSeqInput.value = state.lineSeq;
+          recalculate();
+        }
+        showToast(`已将 ${state.lastCalc.lineTag} 加入选型清单`, 'success');
+      });
+
+      el.btnClearList.addEventListener('click', () => {
+        if (!state.sizingList.length) return;
+        state.sizingList = [];
+        saveListToStorage();
+        renderSizingList();
+        showToast('选型清单已清空', 'info');
+      });
+
+      el.btnExportCsv.addEventListener('click', exportSizingListCsv);
+      el.btnExportOpenPlant.addEventListener('click', exportOpenPlantV8iCsv);
+
+      el.btnOpenOpmGuide.addEventListener('click', openOpmModal);
+      el.btnCloseOpmModal.addEventListener('click', closeOpmModal);
+      el.btnCloseOpmModalFooter.addEventListener('click', closeOpmModal);
+      el.opmGuideModal.addEventListener('click', (e) => {
+        if (e.target === el.opmGuideModal) closeOpmModal();
+      });
+
+      el.btnResetDemo.addEventListener('click', () => {
+        loadDefaultDemo();
+        showToast('已载入典型矿浆算例 (SL 磨机排矿泵 500 m³/h)', 'info');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadListFromStorage();
+      populateFluidDropdown();
+      bindEvents();
+      loadDefaultDemo();
+      renderSizingList();
+    });
+  </script>
+</body>
+</html>
