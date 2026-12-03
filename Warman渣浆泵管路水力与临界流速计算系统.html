@@ -1,0 +1,3627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>渣浆泵管路水力与临界流速计算系统 (Warman & Slurrytech 离线专业版)</title>
+  <style>
+    :root {
+      --navy: #0F2942;
+      --navy-light: #193C5E;
+      --navy-dark: #0A1D30;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+      --border-light: #E2E8F0;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --text-soft: #64748B;
+      --primary: #0284C7;
+      --primary-hover: #0369A1;
+      --primary-bg: #E0F2FE;
+      --amber: #D97706;
+      --amber-bg: #FEF3C7;
+      --emerald: #059669;
+      --emerald-bg: #D1FAE5;
+      --red: #DC2626;
+      --red-bg: #FEE2E2;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #E2E8F0; }
+    ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748B; }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      border-bottom: 1px solid #1E3A5F;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: #FBBF24;
+      color: #0F172A;
+      font-weight: 800;
+      font-size: 17px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: #94A3B8; }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      white-space: nowrap;
+      min-height: 30px;
+    }
+    .btn-dark { background: var(--navy-light); color: #E2E8F0; border-color: #2A5078; }
+    .btn-dark:hover { background: #234D76; color: #fff; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .btn-danger-outline { background: #fff; color: var(--red); border-color: #FCA5A5; }
+    .btn-danger-outline:hover { background: var(--red-bg); }
+    .btn-sm { padding: 4px 8px; font-size: 11px; min-height: 26px; }
+
+    /* Pump Manager Strip */
+    .pump-bar {
+      background: #163350;
+      color: #E2E8F0;
+      padding: 6px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #0A1D30;
+    }
+    .pump-tabs-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+    .pump-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.08);
+      color: #CBD5E1;
+      border: 1px solid rgba(255,255,255,0.12);
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .pump-pill:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    .pump-pill.active {
+      background: #fff;
+      color: var(--navy);
+      font-weight: 700;
+      border-color: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .pump-pill-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(2, 132, 199, 0.2);
+      color: #7DD3FC;
+    }
+    .pump-pill.active .pump-pill-tag {
+      background: var(--primary-bg);
+      color: var(--primary-hover);
+    }
+
+    /* Sticky KPI Dashboard */
+    .sticky-kpi {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(241, 245, 249, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .kpi-grid {
+      max-width: 1640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-val small { font-size: 11px; font-weight: 500; color: var(--text-soft); }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+    .badge-ok { background: var(--emerald-bg); color: #065F46; }
+    .badge-ok .badge-dot { background: var(--emerald); }
+    .badge-warn { background: var(--amber-bg); color: #92400E; }
+    .badge-warn .badge-dot { background: var(--amber); }
+    .badge-danger { background: var(--red-bg); color: #991B1B; }
+    .badge-danger .badge-dot { background: var(--red); }
+    .badge-info { background: var(--primary-bg); color: #075985; }
+    .badge-info .badge-dot { background: var(--primary); }
+
+    /* Main Workspace Grid */
+    .workspace {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Cards & Accordions */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .panel-hdr {
+      width: 100%;
+      background: #F8FAFC;
+      border: none;
+      border-bottom: 1px solid var(--border-light);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+    }
+    .panel-hdr:hover { background: #F1F5F9; }
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--navy);
+    }
+    .step-num {
+      width: 20px; height: 20px;
+      border-radius: 5px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .panel-body { padding: 12px; }
+    .panel-body.collapsed { display: none; }
+
+    /* Form Controls */
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      font-family: var(--font-mono);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .field select { font-family: var(--font-sans); font-size: 12px; }
+    .field input:focus, .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+    }
+    .field input:disabled {
+      background: #F1F5F9;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+    .hint { font-size: 10.5px; color: var(--text-soft); }
+
+    /* Segmented Control */
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      background: #E2E8F0;
+      padding: 3px;
+      border-radius: 7px;
+      gap: 3px;
+      margin-bottom: 9px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 5px 4px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .seg button.active {
+      background: #fff;
+      color: var(--navy);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .divider {
+      border-top: 1px dashed var(--border-light);
+      margin: 10px 0;
+    }
+    .sub-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    /* Info Strip inside form */
+    .mini-strip {
+      background: #F8FAFC;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      padding: 7px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mini-strip-lbl { font-size: 10px; color: var(--text-soft); }
+    .mini-strip-val { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+
+    /* Caution Banner */
+    .caution-box {
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      border: 1px solid;
+      display: none;
+    }
+    .caution-box.show { display: block; }
+    .caution-warn { background: #FFFBEB; border-color: #FCD34D; color: #92400E; }
+    .caution-danger { background: #FEF2F2; border-color: #FCA5A5; color: #991B1B; }
+
+    /* Main Right Tabs */
+    .tabs-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .tabs-nav {
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: #E2E8F0; color: var(--navy); }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-pane { display: none; padding: 14px; }
+    .tab-pane.active { display: block; }
+
+    /* Charts Layout */
+    .charts-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .chart-box {
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      background: #FCFDFE;
+      padding: 10px;
+      position: relative;
+    }
+    .chart-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+    }
+    .chart-wrap.tall { height: 340px; }
+    .chart-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #F8FAFC;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.5;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      z-index: 15;
+      display: none;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+
+    /* Engineering Tables */
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    table.eng-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.eng-tbl th {
+      background: #F8FAFC;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.eng-tbl td {
+      padding: 6.5px 10px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+    table.eng-tbl tr:last-child td { border-bottom: none; }
+    table.eng-tbl tbody tr:hover { background: #F8FAFC; }
+    table.eng-tbl .r { text-align: right; }
+    table.eng-tbl .c { text-align: center; }
+    table.eng-tbl tr.row-hi { background: #E0F2FE; font-weight: 600; }
+    table.eng-tbl tr.row-total { background: #F1F5F9; font-weight: 700; color: var(--navy); }
+    table.eng-tbl tr.row-danger { background: #FEF2F2; }
+    table.eng-tbl tr.clickable { cursor: pointer; }
+
+    /* Recommendation Cards */
+    .rec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .rec-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .rec-card h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rec-card p { margin: 3px 0; font-size: 11.5px; color: var(--text-muted); }
+
+    /* Stat Mini Boxes */
+    .stat-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stat-box.accent { background: #E0F2FE; border-color: #7DD3FC; }
+    .stat-lbl { font-size: 11px; color: var(--text-soft); font-weight: 600; }
+    .stat-val { font-size: 16px; font-weight: 700; color: var(--navy); margin-top: 2px; }
+
+    /* Modal Dialog (Replaces alert/confirm/prompt) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    .modal-hdr {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #CBD5E1;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .modal-close:hover { color: #fff; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; }
+    .modal-ftr {
+      padding: 10px 16px;
+      background: #F8FAFC;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      border-left: 4px solid #38BDF8;
+      opacity: 1;
+      transition: opacity 0.3s;
+    }
+
+    /* Inline curve inputs */
+    .curve-in {
+      width: 66px;
+      padding: 3px 5px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    /* Print Header (Only visible when printing) */
+    .print-header { display: none; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .charts-row-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sticky-kpi { position: static; }
+      .stat-4 { grid-template-columns: repeat(2, 1fr); }
+      .rec-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Formal A4 Print Stylesheet */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+      .no-print { display: none !important; }
+      .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #0F2942;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+      .sticky-kpi {
+        position: static !important;
+        background: #fff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 0 10px 0 !important;
+      }
+      .kpi-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; }
+      .kpi-card { box-shadow: none !important; border: 1px solid #94A3B8 !important; padding: 6px 8px !important; }
+      .workspace { display: block !important; padding: 0 !important; }
+      .left-col { display: none !important; }
+      .tabs-card { border: none !important; box-shadow: none !important; }
+      .tabs-nav { display: none !important; }
+      .tab-pane { display: none !important; padding: 0 !important; }
+      .tab-pane.active { display: block !important; }
+      .charts-row-2 { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+      .chart-box { break-inside: avoid; border: 1px solid #CBD5E1 !important; }
+      .chart-wrap { height: 220px !important; }
+      .tbl-wrap, .rec-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notifications -->
+  <div id="toast-wrap" class="toast-wrap no-print"></div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="file-json-import" type="file" accept=".json,application/json" style="display:none" />
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-logo">W</div>
+      <div>
+        <div class="brand-title">渣浆泵管路水力与临界流速计算系统</div>
+        <div class="brand-sub">Warman Handbook (Feb 2000) &amp; Slurrytech Curve Engine · 纯离线单文件专业版</div>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btn-copy-summary" type="button" class="btn btn-dark" title="复制当前泵位选型摘要到剪贴板">复制选型摘要</button>
+      <button id="btn-export-csv" type="button" class="btn btn-dark" title="导出所有已保存泵位汇总表 (UTF-8 BOM)">导出汇总 CSV</button>
+      <button id="btn-export-json" type="button" class="btn btn-dark" title="导出工程备份 JSON">备份 JSON</button>
+      <button id="btn-import-json" type="button" class="btn btn-dark" title="从 JSON 文件恢复工程">导入 JSON</button>
+      <button id="btn-print" type="button" class="btn btn-emerald">打印 / 导出 PDF 计算书</button>
+    </div>
+  </header>
+
+  <!-- Multi-Pump Manager Strip -->
+  <div class="pump-bar no-print">
+    <div id="pump-tabs" class="pump-tabs-wrap"></div>
+    <div class="toolbar-actions">
+      <button id="btn-pump-new" type="button" class="btn btn-primary btn-sm">+ 新建泵位</button>
+      <button id="btn-pump-dup" type="button" class="btn btn-dark btn-sm">复制当前</button>
+      <button id="btn-pump-rename" type="button" class="btn btn-dark btn-sm">重命名</button>
+      <button id="btn-pump-del" type="button" class="btn btn-dark btn-sm" style="color:#FCA5A5;">删除</button>
+      <span style="color:#475569; margin:0 2px;">|</span>
+      <button id="btn-load-warman" type="button" class="btn btn-dark btn-sm" style="color:#FDE68A;">重置: Warman 3.12</button>
+      <button id="btn-load-slurrytech" type="button" class="btn btn-dark btn-sm" style="color:#7DD3FC;">重置: Slurrytech</button>
+      <button id="btn-load-dn800" type="button" class="btn btn-dark btn-sm" style="color:#6EE7B7;">重置: 大流量 DN800</button>
+    </div>
+  </div>
+
+  <!-- Formal A4 Print Header (Hidden on Screen) -->
+  <div class="print-header">
+    <div>
+      <div style="font-size:18px; font-weight:800; color:#0F2942;">渣浆泵管路水力与选型计算书</div>
+      <div style="font-size:11px; color:#475569; margin-top:2px;">
+        泵位号：<strong id="prt-tag" class="num"></strong> &nbsp;|&nbsp;
+        设备名称：<strong id="prt-name"></strong> &nbsp;|&nbsp;
+        依据：Warman Slurry Pumping Handbook &amp; Slurrytech Curve Engine
+      </div>
+    </div>
+    <div style="text-align:right; font-size:11px; color:#475569;" class="num">
+      <div>打印日期：<span id="prt-date"></span></div>
+      <div>离线水力计算引擎 v3.0</div>
+    </div>
+  </div>
+
+  <!-- Sticky Real-time 6-Card KPI Dashboard -->
+  <div class="sticky-kpi">
+    <div class="kpi-grid">
+      <!-- KPI 1 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>矿浆流量 Q &amp; 浓度</span>
+          <span id="kpi-fvf-tag" class="badge badge-info" style="display:none;">含泡沫</span>
+        </div>
+        <div class="kpi-val num"><span id="kpi-Qm3h">176.2</span> <small>m³/h</small></div>
+        <div class="kpi-sub num"><span id="kpi-QLs">48.94</span> L/s · Sm=<span id="kpi-Sm">1.230</span> · Cv=<span id="kpi-Cv">13.9</span>%</div>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>流速 V / 临界 VL</span>
+          <span id="kpi-vel-badge" class="badge badge-ok"><span class="badge-dot"></span>安全悬浮</span>
+        </div>
+        <div class="kpi-val num"><span id="kpi-V">2.77</span> <small>m/s</small></div>
+        <div class="kpi-sub num">VL=<span id="kpi-VL">2.29</span> m/s · 比值 <strong id="kpi-Vratio">1.21x</strong></div>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>矿浆 / 清水总扬程</span>
+          <span id="kpi-stage-badge" class="badge badge-info">单级</span>
+        </div>
+        <div class="kpi-val num" style="color:var(--primary);"><span id="kpi-Hw">28.4</span> <small>m (清水)</small></div>
+        <div class="kpi-sub num">TDHm=<span id="kpi-Hm">25.3</span>m · 单级=<span id="kpi-Hw-stage">28.4</span>m</div>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>汽蚀余量 NPSHa</span>
+          <span id="kpi-npsh-badge" class="badge badge-ok"><span class="badge-dot"></span>充裕</span>
+        </div>
+        <div class="kpi-val num"><span id="kpi-NPSHa">8.92</span> <small>m</small></div>
+        <div class="kpi-sub num">吸入压 Hs=<span id="kpi-Hs-kpa">9.5</span> kPa · Hatm=<span id="kpi-Hatm">10.3</span>m</div>
+      </div>
+
+      <!-- KPI 5 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>轴功率 / 推荐电机</span>
+          <span class="num" style="font-size:10px; color:var(--emerald);">IEC标档</span>
+        </div>
+        <div class="kpi-val num"><span id="kpi-Ps">25.4</span> <small>kW (单台)</small></div>
+        <div class="kpi-sub num">推荐电机 <strong style="color:var(--emerald);">≥ <span id="kpi-Mrec">30</span> kW</strong> <span id="kpi-Mstages"></span></div>
+      </div>
+
+      <!-- KPI 6 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>矿浆分类 &amp; 材质建议</span>
+          <span id="kpi-cat-badge" class="badge badge-info">A 类</span>
+        </div>
+        <div class="kpi-val" style="font-size:14px;" id="kpi-mat-quick">天然橡胶 R26/R08</div>
+        <div class="kpi-sub" id="kpi-seal-quick">建议：副叶轮动密封 (Expeller)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+
+    <!-- LEFT COLUMN: Collapsible Engineering Inputs -->
+    <aside class="left-col no-print">
+
+      <!-- Group 1: Slurry Properties -->
+      <section class="panel">
+        <button type="button" class="panel-hdr" data-toggle="grp-slurry">
+          <span class="panel-title"><span class="step-num">1</span>矿浆物性与流量平衡</span>
+          <span class="toggle-arrow">▼</span>
+        </button>
+        <div id="grp-slurry" class="panel-body">
+          <div class="seg" id="flow-mode-seg">
+            <button type="button" data-fmode="M" class="active">干矿量 M (t/h)</button>
+            <button type="button" data-fmode="Qm3h">体积 Q (m³/h)</button>
+            <button type="button" data-fmode="QLs">体积 Q (L/s)</button>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field" id="fwrap-M">
+              <label>干矿量 M (t/h)</label>
+              <input id="in-M" type="number" step="0.1" min="0.01" />
+            </div>
+            <div class="field" id="fwrap-Qm3h" style="display:none;">
+              <label>矿浆流量 Q (m³/h)</label>
+              <input id="in-Qm3h" type="number" step="0.5" min="0.01" />
+            </div>
+            <div class="field" id="fwrap-QLs" style="display:none;">
+              <label>矿浆流量 Q (L/s)</label>
+              <input id="in-QLs" type="number" step="0.1" min="0.01" />
+            </div>
+            <div class="field">
+              <label>质量浓度 Cw (%)</label>
+              <input id="in-Cw" type="number" step="0.5" min="0.1" max="85" />
+            </div>
+            <div class="field">
+              <label>干矿真比重 Ss</label>
+              <input id="in-Ss" type="number" step="0.05" min="1.05" max="10" />
+            </div>
+            <div class="field">
+              <label>液相比重 Sl</label>
+              <input id="in-Sl" type="number" step="0.01" min="0.7" max="2.5" />
+            </div>
+            <div class="field">
+              <label>中位粒径 d50 (mm) <span id="lbl-d50-um" class="num" style="color:var(--primary);"></span></label>
+              <input id="in-d50" type="number" step="0.005" min="0.005" max="20" />
+            </div>
+            <div class="field">
+              <label>最大粒径 dmax (mm)</label>
+              <input id="in-dmax" type="number" step="0.1" min="0.01" max="200" />
+            </div>
+            <div class="field">
+              <label>泡沫体积系数 FVF</label>
+              <input id="in-FVF" type="number" step="0.05" min="1.0" max="2.5" />
+            </div>
+            <div class="field">
+              <label>矿浆温度 T (°C)</label>
+              <input id="in-T" type="number" step="1" min="1" max="95" />
+            </div>
+            <div class="field">
+              <label>当地海拔 Altitude (m)</label>
+              <input id="in-Alt" type="number" step="50" min="0" max="6000" />
+            </div>
+            <div class="field">
+              <label>级配 (Durand FL)</label>
+              <select id="in-grading">
+                <option value="widely">宽级配 (Fig A5-2)</option>
+                <option value="closely">窄级配 (Fig A5-1)</option>
+                <option value="manual">手动指定 FL</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-3" style="margin-top:8px;">
+            <div class="field">
+              <label>沉降系数 FL</label>
+              <input id="in-FL" type="number" step="0.01" min="0.2" max="2.0" />
+            </div>
+            <div class="field">
+              <label>矿浆分类</label>
+              <select id="in-cat">
+                <option value="auto">自动判定</option>
+                <option value="H">均质 (&lt;50μm)</option>
+                <option value="A">A类</option>
+                <option value="B">B类</option>
+                <option value="C">C类</option>
+                <option value="D">D类</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>B/D摩阻倍数</label>
+              <input id="in-expMult" type="number" step="0.1" min="1.0" max="3.5" />
+            </div>
+          </div>
+
+          <div class="form-grid-3" style="margin-top:8px;">
+            <div class="field">
+              <label>HR/ER 修正</label>
+              <select id="in-hrMode">
+                <option value="auto">自动 (Fig 2-3)</option>
+                <option value="manual">手动输入</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>扬程比 HR</label>
+              <input id="in-HR" type="number" step="0.005" min="0.4" max="1.0" />
+            </div>
+            <div class="field">
+              <label>效率比 ER</label>
+              <input id="in-ER" type="number" step="0.005" min="0.4" max="1.0" />
+            </div>
+          </div>
+
+          <div class="mini-strip">
+            <div><div class="mini-strip-lbl">反算干矿量 M</div><div id="strip-M" class="mini-strip-val num">65.0 t/h</div></div>
+            <div><div class="mini-strip-lbl">矿浆比重 Sm</div><div id="strip-Sm" class="mini-strip-val num">1.230</div></div>
+            <div><div class="mini-strip-lbl">体积浓度 Cv</div><div id="strip-Cv" class="mini-strip-val num">13.92%</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 2: Suction Pipeline -->
+      <section class="panel">
+        <button type="button" class="panel-hdr" data-toggle="grp-suction">
+          <span class="panel-title"><span class="step-num">2</span>吸入管路系统 (Suction)</span>
+          <span class="toggle-arrow">▼</span>
+        </button>
+        <div id="grp-suction" class="panel-body">
+          <div class="sub-hdr">
+            <span>管径与粗糙度</span>
+            <button type="button" class="btn btn-outline btn-sm" data-open-pipelib="suction">标准管材内径库...</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>吸入管内径 ds (mm)</label>
+              <input id="in-ds" type="number" step="1" min="20" max="1200" />
+            </div>
+            <div class="field">
+              <label>绝对粗糙度 ks (mm)</label>
+              <input id="in-ks" type="number" step="0.005" min="0.001" max="5" />
+            </div>
+            <div class="field">
+              <label>吸入管实长 Las (m)</label>
+              <input id="in-Las" type="number" step="0.5" min="0" max="500" />
+            </div>
+            <div class="field">
+              <label>吸入静压头 Zs (m)</label>
+              <input id="in-Zs" type="number" step="0.1" min="-10" max="50" />
+              <span class="hint">+正值为倒灌，-负值为吸程</span>
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label>泵箱/槽罐入口形式 (Warman Fig A4-4)</label>
+              <select id="in-inletK">
+                <option value="0.5">平口齐平入口 Flush (K = 0.50)</option>
+                <option value="1.0">伸入式入口 Projecting (K = 1.00)</option>
+                <option value="0.05">圆角喇叭口 Rounded (K = 0.05)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="sub-hdr">
+            <span>吸入管件数量 (Fig A4-3)</span>
+            <span id="lbl-Lfs" class="num" style="color:var(--primary);">Lfs = 0.0 m</span>
+          </div>
+          <div class="form-grid-3">
+            <div class="field"><label>90°长半径</label><input id="in-sf-lr90" type="number" min="0" /></div>
+            <div class="field"><label>90°短半径</label><input id="in-sf-sr90" type="number" min="0" /></div>
+            <div class="field"><label>45°弯头</label><input id="in-sf-b45" type="number" min="0" /></div>
+            <div class="field"><label>三通 Tee</label><input id="in-sf-tee" type="number" min="0" /></div>
+            <div class="field"><label>全开闸阀</label><input id="in-sf-gate" type="number" min="0" /></div>
+            <div class="field"><label>隔膜阀</label><input id="in-sf-diaph" type="number" min="0" /></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 3: Discharge Pipeline -->
+      <section class="panel">
+        <button type="button" class="panel-hdr" data-toggle="grp-discharge">
+          <span class="panel-title"><span class="step-num">3</span>排出管路、背压与串联级数</span>
+          <span class="toggle-arrow">▼</span>
+        </button>
+        <div id="grp-discharge" class="panel-body">
+          <div class="sub-hdr">
+            <span>排出管尺寸与材质</span>
+            <button type="button" class="btn btn-outline btn-sm" data-open-pipelib="discharge">标准管材内径库...</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>排出管内径 dd (mm)</label>
+              <input id="in-dd" type="number" step="1" min="20" max="1200" />
+            </div>
+            <div class="field">
+              <label>绝对粗糙度 kd (mm)</label>
+              <input id="in-kd" type="number" step="0.005" min="0.001" max="5" />
+            </div>
+            <div class="field">
+              <label>排出管实长 Lad (m)</label>
+              <input id="in-Lad" type="number" step="1" min="0" max="50000" />
+            </div>
+            <div class="field">
+              <label>排出静高程 Zd (m)</label>
+              <input id="in-Zd" type="number" step="0.1" min="-50" max="800" />
+            </div>
+            <div class="field">
+              <label>末端背压 (kPa)</label>
+              <input id="in-Hpf-kpa" type="number" step="5" min="0" max="5000" />
+            </div>
+            <div class="field">
+              <label>末端背压水头 (m矿浆)</label>
+              <input id="in-Hpf-m" type="number" step="0.2" min="0" max="500" />
+            </div>
+            <div class="field">
+              <label>串联泵级数 (Appendix 7)</label>
+              <select id="in-stages">
+                <option value="1">1 级 (单泵)</option>
+                <option value="2">2 级串联</option>
+                <option value="3">3 级串联</option>
+                <option value="4">4 级串联</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>泵出口法兰内径 (mm)</label>
+              <input id="in-dFlange" type="number" step="1" min="0" max="1200" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label>出口渐扩管扩散角 θ (°) <span id="lbl-Ke" class="num" style="color:var(--primary);"></span></label>
+              <input id="in-theta" type="number" step="1" min="6" max="65" />
+              <span class="hint">Warman 建议 θ=6° (Ke=0.14) 防磨损；65° 损失最大 (Ke=1.15)</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="sub-hdr">
+            <span>排出管件数量 (Warman Fig A4-3)</span>
+            <span id="lbl-Lfd" class="num" style="color:var(--primary);">Lfd = 16.8 m</span>
+          </div>
+          <div class="form-grid-3">
+            <div class="field"><label>90°长半径</label><input id="in-df-lr90" type="number" min="0" /></div>
+            <div class="field"><label>90°短半径</label><input id="in-df-sr90" type="number" min="0" /></div>
+            <div class="field"><label>45°弯头</label><input id="in-df-b45" type="number" min="0" /></div>
+            <div class="field"><label>三通 Tee</label><input id="in-df-tee" type="number" min="0" /></div>
+            <div class="field"><label>闸阀/刀闸阀</label><input id="in-df-gate" type="number" min="0" /></div>
+            <div class="field"><label>隔膜阀(全开)</label><input id="in-df-diaph" type="number" min="0" /></div>
+            <div class="field"><label>胶管弯段</label><input id="in-df-hose" type="number" min="0" /></div>
+            <div class="field"><label>止回阀 Check</label><input id="in-df-check" type="number" min="0" /></div>
+            <div class="field"><label>普通弯头</label><input id="in-df-elbow" type="number" min="0" /></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 4: Drive, Efficiency & Economics -->
+      <section class="panel">
+        <button type="button" class="panel-hdr" data-toggle="grp-drive">
+          <span class="panel-title"><span class="step-num">4</span>效率、电机传动与能耗参数</span>
+          <span class="toggle-arrow">▼</span>
+        </button>
+        <div id="grp-drive" class="panel-body">
+          <div class="form-grid-3">
+            <div class="field"><label>清水效率 ew(%)</label><input id="in-ew" type="number" step="0.5" min="15" max="92" /></div>
+            <div class="field"><label>传动效率 ηd(%)</label><input id="in-driveEff" type="number" step="0.5" min="70" max="100" /></div>
+            <div class="field"><label>电机富裕系数</label><input id="in-sfMotor" type="number" step="0.05" min="1.0" max="1.5" /></div>
+          </div>
+          <div class="form-grid-2" style="margin-top:8px;">
+            <div class="field"><label>选配电机功率 (kW)</label><input id="in-motorKw" type="number" step="1" min="1.5" max="10000" /></div>
+            <div class="field"><label>电机额定转速 (rpm)</label><input id="in-motorRpm" type="number" step="5" min="480" max="3000" /></div>
+            <div class="field"><label>皮带传动比 Ratio</label><input id="in-beltRatio" type="number" step="0.05" min="0.4" max="5.0" /></div>
+            <div class="field"><label>电源额定频率 (Hz)</label><input id="in-ratedHz" type="number" step="1" min="50" max="60" /></div>
+            <div class="field"><label>年运行小时 (h/yr)</label><input id="in-runHours" type="number" step="100" min="100" max="8760" /></div>
+            <div class="field"><label>电价 (元/kWh)</label><input id="in-elecPrice" type="number" step="0.05" min="0.05" max="5" /></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT COLUMN: Caution Banner + 4 Analysis Tabs -->
+    <section class="right-col">
+
+      <div id="caution-box" class="caution-box no-print"></div>
+
+      <div class="tabs-card">
+        <div class="tabs-nav no-print">
+          <button type="button" class="tab-btn active" data-tab="tab-1">1. 水力计算书 &amp; 系统阻力曲线</button>
+          <button type="button" class="tab-btn" data-tab="tab-2">2. 多管径经济与防沉降比选</button>
+          <button type="button" class="tab-btn" data-tab="tab-3">3. 泵特性曲线与相似律 (Slurrytech)</button>
+          <button type="button" class="tab-btn" data-tab="tab-4">4. 变频调速与电机扭矩校核</button>
+        </div>
+
+        <!-- TAB 1: System Curve & Hydraulic Calculation Sheet -->
+        <div id="tab-1" class="tab-pane active">
+          <div class="charts-row-2">
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>系统特性曲线 (Q - TDHm / TDHw)</span>
+                <span class="hint">鼠标悬停读取精确值</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="cv-sys-tdh"></canvas>
+                <div id="tt-sys-tdh" class="chart-tooltip"></div>
+              </div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>清水 vs 矿浆管路摩阻 (V - Hf)</span>
+                <span class="hint">标注 0.7VL / VL / 1.3VL</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="cv-sys-hf"></canvas>
+                <div id="tt-sys-hf" class="chart-tooltip"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-hdr" style="margin-top:4px;">
+            <span>分项水力损失与压力校核明细 (Warman Appendix 3, 4, 6 &amp; 7)</span>
+            <span id="lbl-re-f" class="num hint"></span>
+          </div>
+          <div id="note-extrap-500" class="hint" style="display:none; color:var(--amber); margin-bottom:6px; font-weight:600;">
+            注：DN &gt; 500 mm 管件当量长度按 Warman 图 A4-3 的 L/D 比例外推
+          </div>
+          <div class="tbl-wrap">
+            <table class="eng-tbl">
+              <thead>
+                <tr>
+                  <th>水力项目</th>
+                  <th>计算公式 / 依据</th>
+                  <th class="r">中间参数</th>
+                  <th class="r">结果 (m)</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-hyd-breakdown"></tbody>
+            </table>
+          </div>
+
+          <!-- Series Stage Pressure Check (Shown when stages > 1) -->
+          <div id="series-pressure-wrap" style="display:none; margin-bottom:12px;">
+            <div class="sub-hdr">
+              <span>多级串联各级压力校核 (Warman Appendix 7)</span>
+              <span class="hint">末级泵壳及轴封需校核最高承压</span>
+            </div>
+            <div class="tbl-wrap" style="margin-bottom:0;">
+              <table class="eng-tbl">
+                <thead>
+                  <tr>
+                    <th>级数</th>
+                    <th class="r">入口水头 Hs (m)</th>
+                    <th class="r">入口表压 (kPa)</th>
+                    <th class="r">本级扬程 (m)</th>
+                    <th class="r">出口水头 Hd (m)</th>
+                    <th class="r">出口表压 (kPa / MPa)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-series-press"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Material & Shaft Seal Engineering Recommendations -->
+          <div class="rec-grid">
+            <div class="rec-card">
+              <h4>
+                <span>过流件材质建议 (Warman Sec 1.7)</span>
+                <span id="rec-mat-badge" class="badge badge-ok">天然橡胶 R26/R08</span>
+              </h4>
+              <p id="rec-mat-text"></p>
+              <p id="rec-mat-speed-note" class="num" style="color:var(--navy); font-weight:600;"></p>
+            </div>
+            <div class="rec-card">
+              <h4>
+                <span>轴封形式建议 (Warman Sec 2.8)</span>
+                <span id="rec-seal-badge" class="badge badge-ok">副叶轮动密封</span>
+              </h4>
+              <p id="rec-seal-text"></p>
+              <p id="rec-seal-press-note" class="num" style="color:var(--navy); font-weight:600;"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Multi-Pipe Diameter Comparison -->
+        <div id="tab-2" class="tab-pane">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <div class="seg" id="pipe-comp-mode" style="grid-template-columns:auto auto; margin-bottom:0; width:auto;">
+                <button type="button" data-cmode="smart" class="active" style="padding:5px 10px;">智能推荐区间 (当前工况附近)</button>
+                <button type="button" data-cmode="all" style="padding:5px 10px;">全部系列 (DN50–DN1000)</button>
+              </div>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-muted); cursor:pointer;">
+                <input id="chk-sync-suction" type="checkbox" style="width:auto; margin:0;" />
+                <span>选用时自动将吸入管设为大一级管径</span>
+              </label>
+            </div>
+            <span class="hint">点击任意行一键应用 · 经济防沉降推荐区间：V = 1.10 ~ 1.35 × VL</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="eng-tbl">
+              <thead>
+                <tr>
+                  <th>管径 ID (mm)</th>
+                  <th class="r">流速 V (m/s)</th>
+                  <th class="r">临界 VL (m/s)</th>
+                  <th class="r">V / VL</th>
+                  <th class="c">流态判定</th>
+                  <th class="r">排出摩阻 Hfd (m)</th>
+                  <th class="r">TDHm (m)</th>
+                  <th class="r">TDHw (m)</th>
+                  <th class="r">总轴功率 (kW)</th>
+                  <th class="r">年耗电量 (MWh/yr)</th>
+                  <th class="r">年电费 (万元)</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-pipe-comp"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: Pump Affinity & Cubic Polynomial Curve Engine -->
+        <div id="tab-3" class="tab-pane">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+              <strong style="font-size:12px; color:var(--navy);">参考泵型库:</strong>
+              <button type="button" class="btn btn-outline btn-sm" data-pump-preset="43ah">Warman 4/3 D-AH</button>
+              <button type="button" class="btn btn-outline btn-sm" data-pump-preset="64ah">Warman 6/4 D-AH</button>
+              <button type="button" class="btn btn-outline btn-sm" data-pump-preset="86ah">Warman 8/6 E-AH</button>
+              <button type="button" class="btn btn-outline btn-sm" data-pump-preset="2018ah">Warman 20/18 TU-AH</button>
+            </div>
+            <button id="btn-sync-eff" type="button" class="btn btn-primary btn-sm">同步工况清水效率 ew 至水力计算</button>
+          </div>
+
+          <div class="stat-4">
+            <div class="stat-box accent">
+              <div class="stat-lbl">求解工作转速 n (单级)</div>
+              <div class="stat-val num"><span id="ce-rpm">1130</span> <small>rpm</small></div>
+              <div class="hint num">叶轮外缘线速 u=<span id="ce-u">21.6</span> m/s</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">工况效率 ew / em</div>
+              <div class="stat-val num"><span id="ce-ew">66.0</span>% <small>/ <span id="ce-em">58.9</span>%</small></div>
+              <div class="hint num">轴功率 Ps=<span id="ce-ps">25.4</span> kW</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">必需汽蚀余量 NPSHr</div>
+              <div class="stat-val num"><span id="ce-npshr">2.45</span> <small>m</small></div>
+              <div class="hint num">有效 NPSHa=<span id="ce-npsha">8.92</span> m</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">汽蚀 &amp; 橡胶线速校核</div>
+              <div id="ce-checks" style="margin-top:4px; display:flex; flex-direction:column; gap:3px;"></div>
+            </div>
+          </div>
+
+          <div class="chart-box" style="margin-bottom:12px;">
+            <div class="chart-title">
+              <span id="ce-chart-title">泵多转速特性曲线族、效率曲线与系统阻力交点</span>
+              <span class="hint">三次多项式拟合 + 相似定律 (Q∝n, H∝n², NPSHr∝n²)</span>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="cv-pump"></canvas>
+              <div id="tt-pump" class="chart-tooltip"></div>
+            </div>
+          </div>
+
+          <!-- Editable Base Pump Curve Table -->
+          <div style="background:#F8FAFC; border:1px solid var(--border-light); border-radius:8px; padding:10px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <span style="font-size:12px; font-weight:700; color:var(--navy);">基准泵型号:</span>
+                <input id="in-pumpModel" type="text" style="width:170px; padding:4px 7px; font-size:12px; border:1px solid var(--border); border-radius:5px;" />
+                <span style="font-size:11.5px; color:var(--text-muted);">基准转速:</span>
+                <input id="in-baseRpm" type="number" step="10" min="300" max="3600" class="curve-in" />
+                <span style="font-size:11.5px; color:var(--text-muted);">叶轮直径(mm):</span>
+                <input id="in-impDia" type="number" step="5" min="100" max="2200" class="curve-in" />
+              </div>
+              <button id="btn-add-cpoint" type="button" class="btn btn-outline btn-sm">+ 添加曲线点</button>
+            </div>
+            <div class="tbl-wrap" style="margin-bottom:0; background:#fff;">
+              <table class="eng-tbl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>流量 Q (L/s)</th>
+                    <th>清水扬程 H (m)</th>
+                    <th>效率 Eff (%)</th>
+                    <th>NPSHr (m)</th>
+                    <th class="c">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-curve-pts"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: VFD Motor Torque Envelope (5-55 Hz) -->
+        <div id="tab-4" class="tab-pane">
+          <div class="stat-4">
+            <div class="stat-box accent">
+              <div class="stat-lbl">工况运行频率 f_duty</div>
+              <div class="stat-val num"><span id="vfd-f-duty">48.6</span> <small>Hz</small></div>
+              <div class="hint num">泵转速 <span id="vfd-n-duty">1130</span> rpm</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">最低防沉降频率 f_min(VL)</div>
+              <div class="stat-val num" style="color:var(--amber);"><span id="vfd-f-min">39.5</span> <small>Hz</small></div>
+              <div class="hint">低于此频率易发生管底沉降</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">工况折算电机轴扭矩</div>
+              <div class="stat-val num"><span id="vfd-tq-duty">172.0</span> <small>N·m</small></div>
+              <div class="hint num">电机额定扭矩 <span id="vfd-tq-rated">194.2</span> N·m</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">变频校核结论</div>
+              <div id="vfd-status-box" style="margin-top:5px;"></div>
+            </div>
+          </div>
+
+          <div class="chart-box" style="margin-bottom:12px;">
+            <div class="chart-title">
+              <span>5~55 Hz 电机允许扭矩包络线 vs 泵二次方负载扭矩（折算至电机轴）</span>
+              <span class="hint">含低频散热降容 (&lt;25Hz) 与超频恒功率弱磁 (&gt;50Hz)</span>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="cv-vfd"></canvas>
+              <div id="tt-vfd" class="chart-tooltip"></div>
+            </div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="eng-tbl">
+              <thead>
+                <tr>
+                  <th>频率 (Hz)</th>
+                  <th class="r">电机转速 (rpm)</th>
+                  <th class="r">泵轴转速 (rpm)</th>
+                  <th class="r">降容系数</th>
+                  <th class="r">电机允许扭矩 (N·m)</th>
+                  <th class="r">泵折算扭矩 (N·m)</th>
+                  <th class="r">电机负载率</th>
+                  <th class="r">泵轴功率 (kW)</th>
+                  <th class="c">校核</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-vfd"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: Standard Pipe Material & Inner Diameter Quick Library -->
+  <div id="modal-pipelib" class="modal-backdrop no-print">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span id="pipelib-title">标准管材与精确内径快捷库</span>
+        <button type="button" class="modal-close" data-close-modal="modal-pipelib">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2" style="margin-bottom:10px;">
+          <div class="field">
+            <label>管材与壁厚系列 (DN50–DN1000 / DE63–DE1200)</label>
+            <select id="pl-type">
+              <option value="cs40">碳钢管 Carbon Steel STD / SCH40 (k=0.045mm)</option>
+              <option value="cs80">碳钢管 Carbon Steel XS / SCH80 (k=0.045mm)</option>
+              <option value="rl6">衬胶钢管 STD/SCH40 + 6mm 橡胶 (k=0.015mm)</option>
+              <option value="rl8">衬胶钢管 STD/SCH40 + 8mm 橡胶 (k=0.015mm)</option>
+              <option value="rl10">衬胶钢管 STD/SCH40 + 10mm 橡胶 (k=0.015mm)</option>
+              <option value="rl12">衬胶钢管 STD/SCH40 + 12mm 橡胶 (k=0.015mm)</option>
+              <option value="hdpe11">HDPE PE100 SDR11 PN16 (k=0.010mm)</option>
+              <option value="hdpe17">HDPE PE100 SDR17 PN10 (k=0.010mm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>说明 (Warman 手册粗糙度基准)</label>
+            <div id="pl-desc" class="hint" style="padding-top:6px;">抛光商品钢管 k=0.045mm，选中下方管径一键回填内径与粗糙度。</div>
+          </div>
+        </div>
+        <div class="tbl-wrap" style="max-height:320px; overflow-y:auto; margin-bottom:0;">
+          <table class="eng-tbl">
+            <thead>
+              <tr>
+                <th>公称通径 / 外径</th>
+                <th class="r">外径 OD (mm)</th>
+                <th class="r">壁厚/衬厚 (mm)</th>
+                <th class="r">精确内径 ID (mm)</th>
+                <th class="r">粗糙度 k (mm)</th>
+                <th class="c">选用</th>
+              </tr>
+            </thead>
+            <tbody id="pl-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-pipelib">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Rename / New Pump Tag Dialog -->
+  <div id="modal-pump-edit" class="modal-backdrop no-print">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-hdr">
+        <span id="pe-title">新建 / 重命名泵位</span>
+        <button type="button" class="modal-close" data-close-modal="modal-pump-edit">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field" style="margin-bottom:10px;">
+          <label>位号 Tag No.（如 PP-101）</label>
+          <input id="pe-tag" type="text" placeholder="PP-101" />
+        </div>
+        <div class="field">
+          <label>泵名称 / 用途（如 一段旋流器给料泵）</label>
+          <input id="pe-name" type="text" placeholder="一段旋流器给料泵" style="font-family:var(--font-sans);" />
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-pump-edit">取消</button>
+        <button id="pe-save" type="button" class="btn btn-primary">确定保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Confirm Delete Dialog -->
+  <div id="modal-confirm" class="modal-backdrop no-print">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-hdr">
+        <span>确认操作</span>
+        <button type="button" class="modal-close" data-close-modal="modal-confirm">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-msg" style="margin:0; font-size:13px; color:var(--text);"></p>
+      </div>
+      <div class="modal-ftr">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-confirm">取消</button>
+        <button id="confirm-ok" type="button" class="btn btn-danger-outline" style="background:var(--red); color:#fff; border-color:var(--red);">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & WARMAN HANDBOOK DIGITIZED TABLES
+      // =========================================================================
+      const G = 9.81;
+      const STORAGE_KEY = 'warman_slurry_calc_v3_projects';
+
+      const STD_MOTORS_KW = [
+        1.5, 2.2, 3, 4, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90,
+        110, 132, 160, 200, 250, 315, 355, 400, 450, 500, 560, 630, 710, 800,
+        900, 1000, 1250, 1400, 1600, 1800, 2000, 2240, 2500, 2800, 3150, 3550, 4000, 4500, 5000
+      ];
+
+      const STD_PIPE_COMPARE_IDS = [50, 65, 80, 100, 125, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
+
+      // Pipe Standard Library Data (ASME B36.10 STD/XS up to DN1000 & ISO 4427 HDPE up to DE1200)
+      const STEEL_PIPE_STD = [
+        { dn: 'DN50 (2")',    od: 60.3,   t40: 3.91,  t80: 5.54 },
+        { dn: 'DN65 (2.5")',  od: 73.0,   t40: 5.16,  t80: 7.01 },
+        { dn: 'DN80 (3")',    od: 88.9,   t40: 5.49,  t80: 7.62 },
+        { dn: 'DN100 (4")',   od: 114.3,  t40: 6.02,  t80: 8.56 },
+        { dn: 'DN125 (5")',   od: 141.3,  t40: 6.55,  t80: 9.53 },
+        { dn: 'DN150 (6")',   od: 168.3,  t40: 7.11,  t80: 10.97 },
+        { dn: 'DN200 (8")',   od: 219.1,  t40: 8.18,  t80: 12.70 },
+        { dn: 'DN250 (10")',  od: 273.0,  t40: 9.27,  t80: 12.70 },
+        { dn: 'DN300 (12")',  od: 323.9,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN350 (14")',  od: 355.6,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN400 (16")',  od: 406.4,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN450 (18")',  od: 457.2,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN500 (20")',  od: 508.0,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN600 (24")',  od: 609.6,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN700 (28")',  od: 711.2,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN800 (32")',  od: 812.8,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN900 (36")',  od: 914.4,  t40: 9.53,  t80: 12.70 },
+        { dn: 'DN1000 (40")', od: 1016.0, t40: 9.53,  t80: 12.70 },
+      ];
+      const HDPE_PIPE_STD = [
+        { dn: 'De63',   od: 63,   t11: 5.8,   t17: 3.8 },
+        { dn: 'De75',   od: 75,   t11: 6.8,   t17: 4.5 },
+        { dn: 'De90',   od: 90,   t11: 8.2,   t17: 5.4 },
+        { dn: 'De110',  od: 110,  t11: 10.0,  t17: 6.6 },
+        { dn: 'De125',  od: 125,  t11: 11.4,  t17: 7.4 },
+        { dn: 'De160',  od: 160,  t11: 14.6,  t17: 9.5 },
+        { dn: 'De180',  od: 180,  t11: 16.4,  t17: 10.7 },
+        { dn: 'De200',  od: 200,  t11: 18.2,  t17: 11.9 },
+        { dn: 'De225',  od: 225,  t11: 20.5,  t17: 13.4 },
+        { dn: 'De250',  od: 250,  t11: 22.7,  t17: 14.8 },
+        { dn: 'De280',  od: 280,  t11: 25.4,  t17: 16.6 },
+        { dn: 'De315',  od: 315,  t11: 28.6,  t17: 18.7 },
+        { dn: 'De355',  od: 355,  t11: 32.2,  t17: 21.1 },
+        { dn: 'De400',  od: 400,  t11: 36.3,  t17: 23.7 },
+        { dn: 'De450',  od: 450,  t11: 40.9,  t17: 26.7 },
+        { dn: 'De500',  od: 500,  t11: 45.4,  t17: 29.7 },
+        { dn: 'De630',  od: 630,  t11: 57.2,  t17: 37.4 },
+        { dn: 'De710',  od: 710,  t11: 64.5,  t17: 42.1 },
+        { dn: 'De800',  od: 800,  t11: 72.6,  t17: 47.4 },
+        { dn: 'De900',  od: 900,  t11: 81.7,  t17: 53.3 },
+        { dn: 'De1000', od: 1000, t11: 90.8,  t17: 59.3 },
+        { dn: 'De1200', od: 1200, t11: 109.0, t17: 70.6 },
+      ];
+
+      // Warman Fig A4-3 (Page 68): Equivalent Lengths of Pipe Fittings (m)
+      const FITTING_TABLE = {
+        ids:   [25, 32, 40, 50, 65, 80, 90, 100, 115, 125, 150, 200, 250, 300, 350, 400, 450, 500],
+        lr90:  [0.52, 0.73, 0.85, 1.07, 1.28, 1.55, 1.83, 2.13, 2.41, 2.71, 3.35, 4.27, 5.18, 6.10, 7.01, 8.23, 9.14, 10.36],
+        sr90:  [0.70, 0.91, 1.10, 1.40, 1.65, 2.07, 2.44, 2.77, 3.05, 3.66, 4.27, 5.49, 6.71, 7.92, 9.45, 10.67, 12.19, 13.11],
+        elbow: [0.82, 1.13, 1.31, 1.68, 1.98, 2.47, 2.90, 3.35, 3.66, 4.27, 4.88, 6.40, 7.92, 9.75, 10.97, 12.80, 14.02, 15.85],
+        tee:   [1.77, 2.38, 2.74, 3.35, 4.27, 5.18, 5.79, 6.71, 7.32, 8.23, 10.06, 13.11, 17.07, 20.12, 23.16, 26.52, 30.48, 33.53],
+        hose:  [0.30, 0.40, 0.49, 0.55, 0.70, 0.85, 1.01, 1.16, 1.28, 1.43, 1.55, 2.41, 2.99, 3.35, 4.27, 4.88, 5.49, 6.10],
+        diaph: [2.56, 3.29, 3.44, 3.66, 4.60, 4.88, 6.25, 7.62, 10.36, 13.11, 18.29, 19.81, 21.34, 28.96, 28.96, 32.00, 35.00, 38.00],
+        gate:  [0.85, 1.00, 1.19, 1.43, 1.52, 1.92, 2.05, 2.19, 2.62, 3.05, 3.11, 7.92, 10.67, 15.85, 18.50, 21.00, 23.50, 26.00],
+        check: [2.40, 3.00, 3.80, 4.80, 6.20, 7.60, 8.80, 10.0, 11.5, 12.8, 15.2, 20.5, 25.5, 30.5, 35.5, 40.5, 45.5, 50.5],
+      };
+
+      // Warman Fig A5-2 (Widely-Graded) & Fig A5-1 (Closely-Graded) Durand FL
+      const FL_WIDELY = {
+        d50: [10, 20, 40, 60, 100, 200, 400, 600, 1000, 2000, 3000],
+        cv:  [5, 10, 20, 30, 40],
+        grid: [
+          [0.47, 0.58, 0.70, 0.77, 0.86, 0.96, 1.09, 1.16, 1.25, 1.33, 1.36],
+          [0.47, 0.59, 0.72, 0.79, 0.88, 1.00, 1.14, 1.21, 1.30, 1.36, 1.38],
+          [0.48, 0.60, 0.74, 0.82, 0.92, 1.06, 1.19, 1.26, 1.34, 1.38, 1.39],
+          [0.48, 0.61, 0.76, 0.85, 0.96, 1.10, 1.23, 1.30, 1.37, 1.40, 1.40],
+          [0.48, 0.60, 0.74, 0.82, 0.92, 1.06, 1.19, 1.26, 1.34, 1.38, 1.39],
+        ]
+      };
+      const FL_CLOSELY = {
+        d50: [50, 100, 200, 400, 600, 800, 1000, 1200, 1600, 2000, 3000],
+        cv:  [2, 5, 10, 15],
+        grid: [
+          [0.65, 0.82, 0.96, 1.08, 1.16, 1.21, 1.24, 1.27, 1.30, 1.32, 1.35],
+          [0.72, 0.93, 1.12, 1.28, 1.36, 1.40, 1.40, 1.38, 1.35, 1.34, 1.36],
+          [0.78, 1.02, 1.24, 1.41, 1.46, 1.45, 1.42, 1.39, 1.35, 1.34, 1.36],
+          [0.82, 1.08, 1.32, 1.47, 1.50, 1.47, 1.43, 1.40, 1.35, 1.34, 1.36],
+        ]
+      };
+
+      // Preloaded Classic Warman AH Reference Pump Curves
+      const PUMP_CURVE_LIB = {
+        '43ah': {
+          model: 'Warman 4/3 D-AH (5叶片)',
+          baseRpm: 1600,
+          impDia: 245,
+          points: [
+            { q: 0,  h: 41.0, eff: 0,    npshr: 1.5 },
+            { q: 10, h: 40.5, eff: 38.0, npshr: 1.6 },
+            { q: 20, h: 39.0, eff: 56.0, npshr: 2.0 },
+            { q: 30, h: 36.2, eff: 66.0, npshr: 2.6 },
+            { q: 40, h: 32.0, eff: 69.5, npshr: 3.6 },
+            { q: 50, h: 26.5, eff: 67.0, npshr: 5.0 },
+            { q: 60, h: 19.5, eff: 59.0, npshr: 6.8 },
+          ]
+        },
+        '64ah': {
+          model: 'Warman 6/4 D-AH (E4147 胶泵)',
+          baseRpm: 1350,
+          impDia: 365,
+          points: [
+            { q: 0,   h: 44.5, eff: 0,    npshr: 1.8 },
+            { q: 20,  h: 44.0, eff: 46.0, npshr: 1.9 },
+            { q: 40,  h: 42.5, eff: 60.0, npshr: 2.3 },
+            { q: 60,  h: 40.0, eff: 67.5, npshr: 3.1 },
+            { q: 80,  h: 36.2, eff: 71.0, npshr: 4.4 },
+            { q: 100, h: 31.8, eff: 70.5, npshr: 5.8 },
+            { q: 120, h: 27.0, eff: 65.0, npshr: 7.5 },
+          ]
+        },
+        '86ah': {
+          model: 'Warman 8/6 E-AH (高铬合金)',
+          baseRpm: 1000,
+          impDia: 510,
+          points: [
+            { q: 0,   h: 46.0, eff: 0,    npshr: 2.0 },
+            { q: 40,  h: 45.2, eff: 48.0, npshr: 2.2 },
+            { q: 80,  h: 43.4, eff: 66.0, npshr: 2.7 },
+            { q: 120, h: 40.2, eff: 74.5, npshr: 3.6 },
+            { q: 160, h: 35.8, eff: 77.0, npshr: 4.9 },
+            { q: 200, h: 30.2, eff: 73.0, npshr: 6.6 },
+            { q: 240, h: 23.5, eff: 64.0, npshr: 8.8 },
+          ]
+        },
+        '2018ah': {
+          model: 'Warman 20/18 TU-AH (大流量尾矿泵)',
+          baseRpm: 500,
+          impDia: 1370,
+          points: [
+            { q: 0,    h: 58.0, eff: 0,    npshr: 2.8 },
+            { q: 400,  h: 56.5, eff: 54.0, npshr: 3.0 },
+            { q: 800,  h: 53.0, eff: 73.0, npshr: 3.8 },
+            { q: 1200, h: 47.5, eff: 81.5, npshr: 5.0 },
+            { q: 1600, h: 40.2, eff: 82.0, npshr: 6.8 },
+            { q: 2000, h: 31.5, eff: 76.0, npshr: 9.2 },
+            { q: 2400, h: 21.0, eff: 65.0, npshr: 12.0 },
+          ]
+        }
+      };
+
+      // Classic Preset Factories
+      function makeWarmanPreset(id, tag, name) {
+        return {
+          id: id || 'p_warman_312',
+          tag: tag || 'PP-312',
+          name: name || 'Warman手册算例3.12',
+          flowMode: 'M',
+          M: 65, Qm3h: 176.2, QLs: 48.94,
+          Cw: 30, Ss: 2.65, Sl: 1.0, d50: 0.211, dmax: 1.2,
+          FVF: 1.0, T: 20, Alt: 0,
+          grading: 'widely', FL: 1.04, cat: 'auto', expMult: 1.0,
+          hrMode: 'auto', HR: 0.893, ER: 0.893,
+          ds: 150, ks: 0.045, Las: 2, Zs: 1.0, inletK: 0.5,
+          sf: { lr90: 0, sr90: 0, b45: 0, tee: 0, gate: 0, diaph: 0 },
+          dd: 150, kd: 0.045, Lad: 100, Zd: 20, HpfKpa: 0, stages: 1,
+          dFlange: 100, theta: 30,
+          df: { lr90: 5, sr90: 0, b45: 0, tee: 0, gate: 0, diaph: 0, hose: 0, check: 0, elbow: 0 },
+          ew: 66, driveEff: 95, sfMotor: 1.15,
+          motorKw: 30, motorRpm: 1475, beltRatio: 1.30, ratedHz: 50,
+          runHours: 7200, elecPrice: 0.70,
+          pumpModel: PUMP_CURVE_LIB['64ah'].model,
+          baseRpm: PUMP_CURVE_LIB['64ah'].baseRpm,
+          impDia: PUMP_CURVE_LIB['64ah'].impDia,
+          curvePts: JSON.parse(JSON.stringify(PUMP_CURVE_LIB['64ah'].points)),
+        };
+      }
+
+      function makeSlurrytechPreset(id, tag, name) {
+        return {
+          id: id || 'p_slurrytech',
+          tag: tag || 'PP-100',
+          name: name || 'Slurrytech原始工况',
+          flowMode: 'M',
+          M: 40.96, Qm3h: 136.1, QLs: 37.8,
+          Cw: 25, Ss: 3.1, Sl: 1.0, d50: 0.160, dmax: 0.8,
+          FVF: 1.0, T: 30, Alt: 30,
+          grading: 'widely', FL: 0.99, cat: 'auto', expMult: 1.0,
+          hrMode: 'auto', HR: 0.910, ER: 0.910,
+          ds: 150, ks: 0.045, Las: 10, Zs: 0.5, inletK: 0.5,
+          sf: { lr90: 0, sr90: 0, b45: 0, tee: 0, gate: 1, diaph: 0 },
+          dd: 149, kd: 0.010, Lad: 160, Zd: 27.8, HpfKpa: 0, stages: 1,
+          dFlange: 100, theta: 30,
+          df: { lr90: 4, sr90: 0, b45: 0, tee: 0, gate: 1, diaph: 0, hose: 0, check: 0, elbow: 0 },
+          ew: 62, driveEff: 95, sfMotor: 1.15,
+          motorKw: 37, motorRpm: 1475, beltRatio: 1.15, ratedHz: 50,
+          runHours: 7200, elecPrice: 0.70,
+          pumpModel: 'Slurrytech 100 AHC (6/4 AH)',
+          baseRpm: 1800,
+          impDia: 365,
+          curvePts: [
+            { q: 0,   h: 82.0, eff: 0,    npshr: 2.2 },
+            { q: 15,  h: 80.5, eff: 34.0, npshr: 2.4 },
+            { q: 30,  h: 77.0, eff: 51.0, npshr: 2.8 },
+            { q: 45,  h: 72.5, eff: 62.0, npshr: 3.5 },
+            { q: 60,  h: 66.5, eff: 69.0, npshr: 4.6 },
+            { q: 80,  h: 57.5, eff: 72.0, npshr: 6.4 },
+            { q: 100, h: 46.5, eff: 67.0, npshr: 8.8 },
+          ],
+        };
+      }
+
+      function makeDN800Preset(id, tag, name) {
+        return {
+          id: id || 'p_dn800_tailings',
+          tag: tag || 'PP-800',
+          name: name || '大流量尾矿输送示例(DN800)',
+          flowMode: 'M',
+          M: 2500, Qm3h: 3964.7, QLs: 1101.3,
+          Cw: 45, Ss: 2.75, Sl: 1.0, d50: 0.120, dmax: 1.5,
+          FVF: 1.0, T: 25, Alt: 500,
+          grading: 'widely', FL: 0.96, cat: 'auto', expMult: 1.2,
+          hrMode: 'auto', HR: 0.85, ER: 0.85,
+          ds: 895, ks: 0.045, Las: 8, Zs: 3.0, inletK: 0.5,
+          sf: { lr90: 1, sr90: 0, b45: 0, tee: 0, gate: 1, diaph: 0 },
+          dd: 775, kd: 0.015, Lad: 1500, Zd: 35, HpfKpa: 0, stages: 2,
+          dFlange: 450, theta: 10,
+          df: { lr90: 6, sr90: 0, b45: 2, tee: 1, gate: 2, diaph: 0, hose: 0, check: 1, elbow: 0 },
+          ew: 80, driveEff: 96, sfMotor: 1.15,
+          motorKw: 800, motorRpm: 990, beltRatio: 2.20, ratedHz: 50,
+          runHours: 8000, elecPrice: 0.70,
+          pumpModel: PUMP_CURVE_LIB['2018ah'].model,
+          baseRpm: PUMP_CURVE_LIB['2018ah'].baseRpm,
+          impDia: PUMP_CURVE_LIB['2018ah'].impDia,
+          curvePts: JSON.parse(JSON.stringify(PUMP_CURVE_LIB['2018ah'].points)),
+        };
+      }
+
+      // =========================================================================
+      // 2. STATE & PERSISTENCE (LocalStorage)
+      // =========================================================================
+      let app = {
+        pumps: [],
+        activeId: null,
+        activeTab: 'tab-1',
+        pipeCompMode: 'smart', // 'smart' | 'all'
+        pipeLibTarget: 'discharge',
+        editModalMode: 'new', // 'new' | 'rename'
+        lastCalc: null,
+      };
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.pumps) && parsed.pumps.length > 0) {
+              app.pumps = parsed.pumps;
+              app.activeId = parsed.activeId || parsed.pumps[0].id;
+              return;
+            }
+          }
+        } catch (e) { /* fallback to presets */ }
+        app.pumps = [makeWarmanPreset(), makeSlurrytechPreset(), makeDN800Preset()];
+        app.activeId = app.pumps[0].id;
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            pumps: app.pumps,
+            activeId: app.activeId,
+          }));
+        } catch (e) { /* ignore quota error */ }
+      }
+
+      function getCurrentPump() {
+        return app.pumps.find(p => p.id === app.activeId) || app.pumps[0];
+      }
+
+      // =========================================================================
+      // 3. HYDRAULIC & NUMERICAL MATH ENGINE
+      // =========================================================================
+      function lerp(x, x0, x1, y0, y1) {
+        return x1 === x0 ? y0 : y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+      }
+
+      function interp1D(x, xs, ys) {
+        if (x <= xs[0]) return ys[0];
+        if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
+        for (let i = 0; i < xs.length - 1; i++) {
+          if (x >= xs[i] && x <= xs[i + 1]) return lerp(x, xs[i], xs[i + 1], ys[i], ys[i + 1]);
+        }
+        return ys[ys.length - 1];
+      }
+
+      function getFitLen(key, d_mm) {
+        const arr = FITTING_TABLE[key];
+        if (!arr) return 0;
+        // Exact Warman Fig A4-3 values for DN25–500; L/D hydraulic scaling above table limits
+        if (key === 'diaph' && d_mm > 350) {
+          return 28.96 * (d_mm / 350);
+        }
+        if (key === 'gate' && d_mm > 300) {
+          return 15.85 * (d_mm / 300);
+        }
+        if (d_mm > 500) {
+          return arr[arr.length - 1] * (d_mm / 500);
+        }
+        return interp1D(d_mm, FITTING_TABLE.ids, arr);
+      }
+
+      function calcDurandFL(d50_mm, Cv_pct, grading) {
+        const d50_um = Math.max(10, d50_mm * 1000);
+        if (grading === 'widely') {
+          const tbl = FL_WIDELY;
+          const logD = Math.log10(Math.min(3000, Math.max(10, d50_um)));
+          const logXs = tbl.d50.map(Math.log10);
+          const cvC = Math.min(40, Math.max(5, Cv_pct));
+          let idx = 0;
+          for (let i = 0; i < tbl.cv.length - 1; i++) {
+            if (cvC >= tbl.cv[i] && cvC <= tbl.cv[i + 1]) { idx = i; break; }
+          }
+          const f0 = interp1D(logD, logXs, tbl.grid[idx]);
+          const f1 = interp1D(logD, logXs, tbl.grid[idx + 1]);
+          let fl = lerp(cvC, tbl.cv[idx], tbl.cv[idx + 1], f0, f1);
+          if (Cv_pct < 5) fl *= (0.92 + 0.08 * (Cv_pct / 5));
+          return fl;
+        } else {
+          const tbl = FL_CLOSELY;
+          const dC = Math.min(3000, Math.max(50, d50_um));
+          const cvC = Math.min(15, Math.max(2, Cv_pct));
+          let idx = 0;
+          for (let i = 0; i < tbl.cv.length - 1; i++) {
+            if (cvC >= tbl.cv[i] && cvC <= tbl.cv[i + 1]) { idx = i; break; }
+          }
+          const f0 = interp1D(dC, tbl.d50, tbl.grid[idx]);
+          const f1 = interp1D(dC, tbl.d50, tbl.grid[idx + 1]);
+          return lerp(cvC, tbl.cv[idx], tbl.cv[idx + 1], f0, f1);
+        }
+      }
+
+      function waterNu(T_C) {
+        const mu = 2.414e-5 * Math.pow(10, 247.8 / (T_C + 273.15 - 140));
+        const rho = 1000 * (1 - Math.pow(T_C - 4, 2) * 5.0e-6);
+        return mu / Math.max(950, rho);
+      }
+
+      function waterHvap(T_C) {
+        const T = Math.min(100, Math.max(0, T_C));
+        const p_mmHg = Math.pow(10, 8.07131 - 1730.63 / (233.426 + T));
+        return (p_mmHg * 0.133322) / G;
+      }
+
+      function baroHatm(alt_m) {
+        return 10.33 * Math.pow(1 - 2.25577e-5 * Math.max(0, alt_m), 5.25588);
+      }
+
+      function calcDarcyF(V, D_m, k_mm, nu) {
+        if (V <= 1e-6 || D_m <= 1e-6) return { f: 0.02, Re: 0 };
+        const Re = (V * D_m) / nu;
+        if (Re < 2300) return { f: Math.max(64 / Math.max(Re, 1), 0.015), Re };
+        const rr = (k_mm / 1000) / D_m;
+        const denom = Math.log10(rr / 3.7 + 5.74 / Math.pow(Re, 0.9));
+        return { f: 0.25 / (denom * denom), Re };
+      }
+
+      function calcConicalKe(theta) {
+        const th = Math.min(65, Math.max(6, theta));
+        return th <= 30 ? lerp(th, 6, 30, 0.14, 0.55) : lerp(th, 30, 65, 0.55, 1.15);
+      }
+
+      function calcWarmanHR(d50_mm, Ss, Cw) {
+        if (Cw <= 0 || Ss <= 1.0 || d50_mm <= 0.0227) return 1.0;
+        const k = 0.0385 * (Ss - 1) * (1 + 4 / Ss) * Math.log(d50_mm / 0.0227);
+        return Math.min(1.0, Math.max(0.45, 1 - Math.max(0, k) * (Cw / 100)));
+      }
+
+      function detectCategory(d50_mm, Cw) {
+        const um = d50_mm * 1000;
+        if (um < 50) return 'H';
+        if (um <= 300) return Cw <= 40 ? 'A' : 'B';
+        return Cw <= 20 ? 'C' : 'D';
+      }
+
+      function calcSegmentFriction(V, D_m, L_eq, k_mm, nu, VL, cat, expMult) {
+        const { f, Re } = calcDarcyF(V, D_m, k_mm, nu);
+        const Hf_w = f * (L_eq / D_m) * (V * V) / (2 * G);
+        if (cat === 'H') return { f, Re, Hf_w, Hf_s: Hf_w };
+        if (cat === 'C') {
+          let Hf_s = 1.10 * Hf_w;
+          if (V < VL && VL > 0) {
+            const fvl = calcDarcyF(VL, D_m, k_mm, nu).f;
+            const hvl = 1.10 * fvl * (L_eq / D_m) * (VL * VL) / (2 * G);
+            const vmin = 0.70 * VL;
+            if (V >= vmin) {
+              const t = (V - vmin) / (VL - vmin);
+              Hf_s = hvl * (0.97 + 0.03 * t * t);
+            } else {
+              const u = (vmin - V) / Math.max(vmin, 0.1);
+              Hf_s = hvl * (0.97 + 0.45 * u * u);
+            }
+          }
+          return { f, Re, Hf_w, Hf_s };
+        }
+        // Category A (and base for B & D) per Warman Fig A3-1
+        let Hf_A = Hf_w;
+        if (VL > 0) {
+          const vmin = 0.70 * VL;
+          const vjoin = 1.30 * VL;
+          if (V < vjoin) {
+            const hvl = calcDarcyF(VL, D_m, k_mm, nu).f * (L_eq / D_m) * (VL * VL) / (2 * G);
+            const hjoin = calcDarcyF(vjoin, D_m, k_mm, nu).f * (L_eq / D_m) * (vjoin * vjoin) / (2 * G);
+            if (V >= vmin) {
+              const u = (V - vmin) / (vjoin - vmin);
+              Hf_A = hvl + (hjoin - hvl) * u * u;
+            } else {
+              const u = (vmin - V) / Math.max(vmin, 0.1);
+              Hf_A = hvl * (1 + 0.55 * u * u);
+            }
+          }
+        }
+        const mult = (cat === 'B' || cat === 'D') ? Math.max(1.0, expMult) : 1.0;
+        return { f, Re, Hf_w, Hf_s: Hf_A * mult };
+      }
+
+      // Cubic Polynomial Least-Squares Fit: y = c0 + c1*x + c2*x^2 + c3*x^3
+      function fitCubic(xs, ys) {
+        const n = xs.length;
+        const deg = Math.min(3, n - 1);
+        const m = deg + 1;
+        const A = Array.from({ length: m }, () => new Array(m).fill(0));
+        const b = new Array(m).fill(0);
+        for (let i = 0; i < n; i++) {
+          const xp = [1];
+          for (let p = 1; p <= 2 * deg; p++) xp.push(xp[p - 1] * xs[i]);
+          for (let r = 0; r < m; r++) {
+            b[r] += ys[i] * xp[r];
+            for (let c = 0; c < m; c++) A[r][c] += xp[r + c];
+          }
+        }
+        // Gaussian elimination with partial pivoting
+        for (let i = 0; i < m; i++) {
+          let maxR = i;
+          for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[maxR][i])) maxR = r;
+          [A[i], A[maxR]] = [A[maxR], A[i]];
+          [b[i], b[maxR]] = [b[maxR], b[i]];
+          const piv = A[i][i] || 1e-12;
+          for (let r = i + 1; r < m; r++) {
+            const fac = A[r][i] / piv;
+            b[r] -= fac * b[i];
+            for (let c = i; c < m; c++) A[r][c] -= fac * A[i][c];
+          }
+        }
+        const coef = new Array(4).fill(0);
+        for (let i = m - 1; i >= 0; i--) {
+          let s = b[i];
+          for (let c = i + 1; c < m; c++) s -= A[i][c] * coef[c];
+          coef[i] = s / (A[i][i] || 1e-12);
+        }
+        return coef;
+      }
+
+      function evalCubic(c, x) {
+        return c[0] + x * (c[1] + x * (c[2] + x * c[3]));
+      }
+
+      // Compute full derived hydraulic state for a pump object (with optional Q / dd override)
+      function computePumpHydraulics(pump, qOverrideLs, ddOverrideMm) {
+        const Cw = Math.min(85, Math.max(0.1, +pump.Cw || 30));
+        const Ss = Math.max(1.05, +pump.Ss || 2.65);
+        const Sl = Math.max(0.7, +pump.Sl || 1.0);
+        const d50 = Math.max(0.005, +pump.d50 || 0.211);
+        const dmax = Math.max(d50, +pump.dmax || 1.0);
+        const FVF = Math.max(1.0, +pump.FVF || 1.0);
+        const T = Math.min(95, Math.max(1, +pump.T || 20));
+        const Alt = Math.max(0, +pump.Alt || 0);
+
+        const cwFrac = Cw / 100;
+        const Sm = 1 / (cwFrac / Ss + (1 - cwFrac) / Sl);
+        const Cv = 100 * (cwFrac / Ss) / (cwFrac / Ss + (1 - cwFrac) / Sl);
+
+        let M, Qm3h, QLs;
+        if (qOverrideLs !== undefined) {
+          QLs = qOverrideLs;
+          Qm3h = QLs * 3.6;
+          M = (Qm3h / FVF) * Sm * cwFrac;
+        } else if (pump.flowMode === 'M') {
+          M = Math.max(0.01, +pump.M || 65);
+          const vol = M / Ss + (M * (100 - Cw) / Cw) / Sl;
+          Qm3h = vol * FVF;
+          QLs = Qm3h / 3.6;
+        } else if (pump.flowMode === 'Qm3h') {
+          Qm3h = Math.max(0.01, +pump.Qm3h || 176.2);
+          QLs = Qm3h / 3.6;
+          M = (Qm3h / FVF) * Sm * cwFrac;
+        } else {
+          QLs = Math.max(0.01, +pump.QLs || 48.94);
+          Qm3h = QLs * 3.6;
+          M = (Qm3h / FVF) * Sm * cwFrac;
+        }
+
+        const FL = pump.grading === 'manual'
+          ? Math.max(0.2, +pump.FL || 1.04)
+          : calcDurandFL(d50, Cv, pump.grading);
+
+        const detectedCat = detectCategory(d50, Cw);
+        const cat = pump.cat === 'auto' ? detectedCat : pump.cat;
+        const expMult = Math.max(1.0, +pump.expMult || 1.0);
+
+        const HR = pump.hrMode === 'manual' ? Math.min(1, Math.max(0.4, +pump.HR || 0.89)) : calcWarmanHR(d50, Ss, Cw);
+        const ER = pump.hrMode === 'manual' ? Math.min(1, Math.max(0.4, +pump.ER || 0.89)) : HR;
+
+        const ds = Math.max(20, +pump.ds || 150);
+        const dd = Math.max(20, ddOverrideMm !== undefined ? ddOverrideMm : (+pump.dd || 150));
+        const Ds = ds / 1000;
+        const Dd = dd / 1000;
+        const nu = waterNu(T);
+
+        const Vs = (QLs * 1273.2395) / (ds * ds);
+        const Vd = (QLs * 1273.2395) / (dd * dd);
+        const VL_s = FL * Math.sqrt(2 * G * Ds * Math.max(0, (Ss - Sl) / Sl));
+        const VL_d = FL * Math.sqrt(2 * G * Dd * Math.max(0, (Ss - Sl) / Sl));
+
+        const sf = pump.sf || {};
+        const Lfs =
+          (+sf.lr90 || 0) * getFitLen('lr90', ds) +
+          (+sf.sr90 || 0) * getFitLen('sr90', ds) +
+          (+sf.b45 || 0) * 0.5 * getFitLen('lr90', ds) +
+          (+sf.tee || 0) * getFitLen('tee', ds) +
+          (+sf.gate || 0) * getFitLen('gate', ds) +
+          (+sf.diaph || 0) * getFitLen('diaph', ds);
+
+        const df = pump.df || {};
+        const Lfd =
+          (+df.lr90 || 0) * getFitLen('lr90', dd) +
+          (+df.sr90 || 0) * getFitLen('sr90', dd) +
+          (+df.b45 || 0) * 0.5 * getFitLen('lr90', dd) +
+          (+df.tee || 0) * getFitLen('tee', dd) +
+          (+df.gate || 0) * getFitLen('gate', dd) +
+          (+df.diaph || 0) * getFitLen('diaph', dd) +
+          (+df.hose || 0) * getFitLen('hose', dd) +
+          (+df.check || 0) * getFitLen('check', dd) +
+          (+df.elbow || 0) * getFitLen('elbow', dd);
+
+        const Las = Math.max(0, +pump.Las || 0);
+        const Lad = Math.max(0, +pump.Lad || 0);
+        const Ls_eq = Las + Lfs;
+        const Ld_eq = Lad + Lfd;
+
+        const fricS = calcSegmentFriction(Vs, Ds, Ls_eq, +pump.ks || 0.045, nu, VL_s, cat, expMult);
+        const fricD = calcSegmentFriction(Vd, Dd, Ld_eq, +pump.kd || 0.045, nu, VL_d, cat, expMult);
+
+        const Zs = +pump.Zs || 0;
+        const Zd = +pump.Zd || 0;
+        const Z = Zd - Zs;
+        const inletK = +pump.inletK || 0.5;
+        const Hi = inletK * (Vs * Vs) / (2 * G);
+        const Hve = (Vd * Vd) / (2 * G);
+
+        const dFlange = Math.max(0, +pump.dFlange || 0);
+        const theta = Math.min(65, Math.max(6, +pump.theta || 30));
+        const Ke = calcConicalKe(theta);
+        let H_enlarge = 0;
+        if (dFlange > 0 && dFlange < dd) {
+          const Vfl = (QLs * 1273.2395) / (dFlange * dFlange);
+          H_enlarge = Ke * Math.pow(Vfl - Vd, 2) / (2 * G);
+        }
+
+        const HpfKpa = Math.max(0, +pump.HpfKpa || 0);
+        const Hpf_m = HpfKpa / (G * Sm);
+
+        const Hs = Zs - Hi - fricS.Hf_s;
+        const Hs_kpa = Hs * G * Sm;
+        const Hd = Zd + fricD.Hf_s + H_enlarge + Hve + Hpf_m;
+        const TDHm = Hd - Hs;
+        const TDHw = TDHm / HR;
+
+        const stages = Math.min(4, Math.max(1, parseInt(pump.stages, 10) || 1));
+        const TDHm_stage = TDHm / stages;
+        const TDHw_stage = TDHw / stages;
+
+        const ew = Math.min(95, Math.max(10, +pump.ew || 66));
+        const em = ew * ER;
+        const driveEff = Math.min(100, Math.max(70, +pump.driveEff || 95));
+        const sfMotor = Math.max(1.0, +pump.sfMotor || 1.15);
+
+        const Ps_stage = (QLs * TDHm_stage * Sm) / (1.02 * Math.max(1, em));
+        const Ps_total = Ps_stage * stages;
+        const P_motor_req = (Ps_stage / (driveEff / 100)) * sfMotor;
+        const motorRec = STD_MOTORS_KW.find(k => k >= P_motor_req) || Math.ceil(P_motor_req / 50) * 50;
+
+        const Hatm_w = baroHatm(Alt);
+        const Hvap_w = waterHvap(T);
+        const NPSHa = (Hatm_w - Hvap_w) / Sm + Zs - Hi - fricS.Hf_s;
+
+        const runHours = Math.max(100, +pump.runHours || 7200);
+        const elecPrice = Math.max(0.05, +pump.elecPrice || 0.7);
+        const annualKwh = (Ps_total / (driveEff / 100) / 0.93) * runHours; // incl. ~93% motor eff
+        const annualCost = annualKwh * elecPrice;
+
+        return {
+          M, Qm3h, QLs, Cw, Ss, Sl, Sm, Cv, d50, dmax, FVF, T, Alt,
+          FL, cat, detectedCat, expMult, HR, ER,
+          ds, dd, Vs, Vd, VL_s, VL_d,
+          Lfs, Lfd, Ls_eq, Ld_eq,
+          f_s: fricS.f, Re_s: fricS.Re, Hfs_w: fricS.Hf_w, Hfs_s: fricS.Hf_s,
+          f_d: fricD.f, Re_d: fricD.Re, Hfd_w: fricD.Hf_w, Hfd_s: fricD.Hf_s,
+          Zs, Zd, Z, Hi, Hve, H_enlarge, Ke, theta, dFlange, HpfKpa, Hpf_m,
+          Hs, Hs_kpa, Hd, TDHm, TDHw, stages, TDHm_stage, TDHw_stage,
+          ew, em, driveEff, sfMotor, Ps_stage, Ps_total, P_motor_req, motorRec,
+          Hatm_w, Hvap_w, NPSHa, annualKwh, annualCost
+        };
+      }
+
+      // Solve Pump Operating RPM via Affinity Laws + Cubic Polynomial Fit
+      function solveCurveEngine(pump, Q_duty, Hw_stage) {
+        const pts = [...(pump.curvePts || [])].sort((a, b) => a.q - b.q);
+        const baseRpm = Math.max(300, +pump.baseRpm || 1350);
+        const impDia = Math.max(100, +pump.impDia || 365);
+        if (pts.length < 3 || Q_duty <= 0 || Hw_stage <= 0) {
+          return { valid: false, rpmReq: baseRpm, ewDuty: 65, npshrDuty: 3.0, uTip: 20, pts };
+        }
+        const qs = pts.map(p => +p.q);
+        const hs = pts.map(p => +p.h);
+        const es = pts.map(p => +p.eff);
+        const ns = pts.map(p => +p.npshr);
+
+        const cH = fitCubic(qs, hs);
+        const cE = fitCubic(qs, es);
+        const cN = fitCubic(qs, ns);
+
+        const qMin = Math.max(0.5, qs[0] === 0 ? qs[1] * 0.05 : qs[0]);
+        const qMax = qs[qs.length - 1];
+        const kTarget = Hw_stage / (Q_duty * Q_duty);
+
+        const fObj = (q) => evalCubic(cH, q) / (q * q) - kTarget;
+        let lo = qMin, hi = qMax;
+        let qHom = qMax;
+        if (fObj(lo) >= 0 && fObj(hi) <= 0) {
+          for (let i = 0; i < 45; i++) {
+            const mid = 0.5 * (lo + hi);
+            if (fObj(mid) > 0) lo = mid; else hi = mid;
+          }
+          qHom = 0.5 * (lo + hi);
+        } else if (fObj(hi) > 0) {
+          qHom = qMax;
+        } else {
+          qHom = qMin;
+        }
+
+        const r = Q_duty / qHom;
+        const rpmReq = baseRpm * r;
+        const ewDuty = Math.min(92, Math.max(5, evalCubic(cE, qHom)));
+        const npshrDuty = Math.max(0.5, evalCubic(cN, qHom) * r * r);
+        const uTip = (Math.PI * impDia * rpmReq) / 60000; // m/s
+
+        return { valid: true, rpmReq, r, qHom, ewDuty, npshrDuty, uTip, pts, cH, cE, cN, baseRpm, impDia };
+      }
+
+      function getVelStatus(V, VL, cat) {
+        if (cat === 'H' || VL <= 0) return { text: '均质流动', cls: 'badge-info', level: 'ok' };
+        const r = V / VL;
+        if (r < 1.0) return { text: '沉降堵管风险', cls: 'badge-danger', level: 'danger' };
+        if (r < 1.10) return { text: '接近临界', cls: 'badge-warn', level: 'warn' };
+        if (r <= 1.38) return { text: '安全悬浮', cls: 'badge-ok', level: 'ok' };
+        if (r <= 1.65) return { text: '流速偏高', cls: 'badge-warn', level: 'warn' };
+        return { text: '高流速磨损风险', cls: 'badge-danger', level: 'danger' };
+      }
+
+      function getMaterialAndSealRec(hyd, curve) {
+        const u = curve.uTip || 20;
+        let matBadge = '天然橡胶 R26/R08', matCls = 'badge-ok', matText = '';
+        if (hyd.T > 75 || hyd.dmax > 15) {
+          matBadge = '高铬白口铸铁 A05/A12'; matCls = 'badge-warn';
+          matText = `温度 ${hyd.T}°C 或最大粒径 dmax=${hyd.dmax}mm 超出天然橡胶适用范围（上限 77°C / 衬里 15mm / 叶轮 5mm），建议选用高铬耐磨合金 A05（或高磨损工况 A12）。`;
+        } else if (u > 27.5 || hyd.dmax > 5) {
+          matBadge = '高铬合金 A05 / 聚氨酯 U01'; matCls = 'badge-warn';
+          matText = `叶轮外缘线速 u=${u.toFixed(1)} m/s 或 dmax=${hyd.dmax}mm（橡胶叶轮限 5mm、常规橡胶限 27.5 m/s），建议采用金属叶轮 (A05) + 橡胶/聚氨酯护套，或全金属过流件。`;
+        } else {
+          matText = `细中粒级矿浆（dmax=${hyd.dmax}mm ≤ 5mm）、温度 ${hyd.T}°C ≤ 77°C 且叶轮线速 u=${u.toFixed(1)} m/s ≤ 27.5 m/s，首选天然橡胶（叶轮 R08 / 护套 R26），抗冲蚀寿命最优。`;
+        }
+
+        // Shaft seal recommendation (Warman Sec 2.8)
+        let sealBadge = '副叶轮动密封 (Expeller)', sealCls = 'badge-ok', sealText = '';
+        if (hyd.stages > 1) {
+          sealBadge = '填料水封 (Gland Seal)'; sealCls = 'badge-warn';
+          sealText = `当前为 ${hyd.stages} 级串联泵，2级及以上入口承压高，必须采用外供高压轴封水填料密封（轴封水压需高于所在级出口压力约 35 kPa）或集装式机械密封。`;
+        } else if (hyd.Hs_kpa > 80 || hyd.Zs < 0) {
+          sealBadge = '填料水封 / 机械密封'; sealCls = 'badge-warn';
+          sealText = hyd.Zs < 0
+            ? `当前为负压吸程工况（Zs=${hyd.Zs}m），副叶轮动密封可能吸入空气导致汽蚀/断流，建议选用满流式填料水封。`
+            : `单级吸入表压 Hs=${hyd.Hs_kpa.toFixed(1)} kPa 较高，超出常规副叶轮静压封堵能力，建议采用填料水封（Gland）或机械密封。`;
+        } else {
+          sealText = `单级正压倒灌（Hs=${hyd.Hs_kpa.toFixed(1)} kPa ≤ 80 kPa），优先选用副叶轮动密封（Expeller Seal），无需稀释轴封水，维护简便。`;
+        }
+        return { matBadge, matCls, matText, sealBadge, sealCls, sealText, u };
+      }
+
+      // =========================================================================
+      // 4. ZERO-DEPENDENCY HIGH-DPI CANVAS CHARTING ENGINE (WITH HOVER READOUT)
+      // =========================================================================
+      const chartRegistry = {};
+
+      function niceStep(range, targetTicks) {
+        if (range <= 0) return 1;
+        const rough = range / targetTicks;
+        const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+        const norm = rough / mag;
+        let step = 1;
+        if (norm < 1.5) step = 1;
+        else if (norm < 3) step = 2;
+        else if (norm < 7) step = 5;
+        else step = 10;
+        return step * mag;
+      }
+
+      function renderCanvasChart(canvasId, tooltipId, config) {
+        const canvas = document.getElementById(canvasId);
+        const tooltip = document.getElementById(tooltipId);
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+
+        chartRegistry[canvasId] = { canvas, tooltip, config, width: rect.width, height: rect.height, dpr };
+        drawChartInstance(chartRegistry[canvasId], null);
+
+        if (!canvas._hoverBound) {
+          canvas._hoverBound = true;
+          const handleMove = (clientX, clientY) => {
+            const inst = chartRegistry[canvasId];
+            if (!inst) return;
+            const b = inst.canvas.getBoundingClientRect();
+            const mx = clientX - b.left;
+            const my = clientY - b.top;
+            drawChartInstance(inst, { mx, my });
+          };
+          canvas.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
+          canvas.addEventListener('mouseleave', () => {
+            const inst = chartRegistry[canvasId];
+            if (!inst) return;
+            drawChartInstance(inst, null);
+            if (inst.tooltip) inst.tooltip.style.display = 'none';
+          });
+          canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+          }, { passive: true });
+          canvas.addEventListener('touchend', () => {
+            const inst = chartRegistry[canvasId];
+            if (!inst) return;
+            drawChartInstance(inst, null);
+            if (inst.tooltip) inst.tooltip.style.display = 'none';
+          });
+        }
+      }
+
+      function drawChartInstance(inst, pointer) {
+        const { canvas, tooltip, config, width: W, height: H, dpr } = inst;
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = {
+          top: 16,
+          right: config.y2Label ? 52 : 18,
+          bottom: 48,
+          left: 50,
+        };
+        const pw = Math.max(40, W - pad.left - pad.right);
+        const ph = Math.max(40, H - pad.top - pad.bottom);
+
+        const xMin = config.xMin ?? 0;
+        const xMax = config.xMax ?? 100;
+        const yMin = config.yMin ?? 0;
+        const yMax = config.yMax ?? 100;
+        const y2Min = config.y2Min ?? 0;
+        const y2Max = config.y2Max ?? 100;
+
+        const tx = (x) => pad.left + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * pw;
+        const ty = (y) => pad.top + ph - ((y - yMin) / Math.max(1e-9, yMax - yMin)) * ph;
+        const ty2 = (y) => pad.top + ph - ((y - y2Min) / Math.max(1e-9, y2Max - y2Min)) * ph;
+
+        // Background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(pad.left, pad.top, pw, ph);
+
+        // Shaded Zones (e.g., Safe Suspension Zone)
+        if (config.zones) {
+          config.zones.forEach(z => {
+            const x1 = Math.max(pad.left, tx(z.x0));
+            const x2 = Math.min(pad.left + pw, tx(z.x1));
+            if (x2 > x1) {
+              ctx.fillStyle = z.color;
+              ctx.fillRect(x1, pad.top, x2 - x1, ph);
+            }
+          });
+        }
+
+        // Grid & Ticks
+        ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const xStep = niceStep(xMax - xMin, Math.max(4, Math.floor(pw / 75)));
+        const yStep = niceStep(yMax - yMin, Math.max(4, Math.floor(ph / 42)));
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#64748B';
+
+        // Vertical grid
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const fmtTick = (v, step) => step >= 10 ? Math.round(v).toString() : Number(v.toFixed(2)).toString();
+        for (let xv = Math.ceil(xMin / xStep) * xStep; xv <= xMax + 1e-9; xv += xStep) {
+          const px = tx(xv);
+          ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + ph); ctx.stroke();
+          ctx.fillText(fmtTick(xv, xStep), px, pad.top + ph + 5);
+        }
+
+        // Horizontal grid (Y1)
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let yv = Math.ceil(yMin / yStep) * yStep; yv <= yMax + 1e-9; yv += yStep) {
+          const py = ty(yv);
+          ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + pw, py); ctx.stroke();
+          ctx.fillText(fmtTick(yv, yStep), pad.left - 6, py);
+        }
+
+        // Right Y2 ticks if present
+        if (config.y2Label) {
+          const y2Step = niceStep(y2Max - y2Min, 5);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#D97706';
+          for (let yv = Math.ceil(y2Min / y2Step) * y2Step; yv <= y2Max + 1e-9; yv += y2Step) {
+            const py = ty2(yv);
+            ctx.fillText(Number(yv.toFixed(1)).toString(), pad.left + pw + 6, py);
+          }
+        }
+
+        // Vertical Marker Lines (e.g., 0.7VL, VL, 1.3VL)
+        if (config.vLines) {
+          config.vLines.forEach(vl => {
+            const px = tx(vl.x);
+            if (px < pad.left || px > pad.left + pw) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash(vl.dash || [5, 4]);
+            ctx.strokeStyle = vl.color || '#64748B';
+            ctx.lineWidth = vl.width || 1.4;
+            ctx.moveTo(px, pad.top);
+            ctx.lineTo(px, pad.top + ph);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (vl.label) {
+              ctx.fillStyle = vl.color || '#334155';
+              ctx.font = 'bold 10px -apple-system, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'top';
+              ctx.fillText(vl.label, px, pad.top + (vl.yOff || 4));
+            }
+            ctx.restore();
+          });
+        }
+
+        // Clip plot region for series
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, pad.top, pw, ph);
+        ctx.clip();
+
+        (config.series || []).forEach(s => {
+          if (!s.data || !s.data.length) return;
+          const mapY = s.yAxis === 2 ? ty2 : ty;
+
+          if (s.type === 'point') {
+            s.data.forEach(pt => {
+              const px = tx(pt.x), py = mapY(pt.y);
+              ctx.beginPath();
+              ctx.arc(px, py, s.radius || 5.5, 0, Math.PI * 2);
+              ctx.fillStyle = s.color || '#DC2626';
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.stroke();
+            });
+            return;
+          }
+
+          ctx.beginPath();
+          s.data.forEach((pt, idx) => {
+            const px = tx(pt.x), py = mapY(pt.y);
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          if (s.fill) {
+            ctx.save();
+            ctx.lineTo(tx(s.data[s.data.length - 1].x), pad.top + ph);
+            ctx.lineTo(tx(s.data[0].x), pad.top + ph);
+            ctx.closePath();
+            ctx.fillStyle = s.fill;
+            ctx.fill();
+            ctx.restore();
+            // Re-stroke top path
+            ctx.beginPath();
+            s.data.forEach((pt, idx) => {
+              const px = tx(pt.x), py = mapY(pt.y);
+              if (idx === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+          }
+          ctx.strokeStyle = s.color || '#0284C7';
+          ctx.lineWidth = s.width || 2;
+          ctx.setLineDash(s.dash || []);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        ctx.restore(); // end clip
+
+        // Axes Border
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pad.left, pad.top, pw, ph);
+
+        // Axis Labels
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 11px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(config.xLabel || '', pad.left + pw / 2, H - 18);
+
+        ctx.save();
+        ctx.translate(13, pad.top + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(config.yLabel || '', 0, 0);
+        ctx.restore();
+
+        if (config.y2Label) {
+          ctx.save();
+          ctx.translate(W - 10, pad.top + ph / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#B45309';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(config.y2Label, 0, 0);
+          ctx.restore();
+        }
+
+        // Compact Bottom Legend
+        const legendItems = (config.series || []).filter(s => s.legend !== false);
+        ctx.font = '10.5px -apple-system, sans-serif';
+        let lx = pad.left;
+        const ly = H - 7;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        legendItems.forEach(s => {
+          const tw = ctx.measureText(s.label).width;
+          if (lx + tw + 22 > W - 8) return;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(lx, ly - 3, 10, 6);
+          ctx.fillStyle = '#475569';
+          ctx.fillText(s.label, lx + 14, ly);
+          lx += tw + 24;
+        });
+
+        // Interactive Hover Crosshair & Tooltip
+        if (pointer && pointer.mx >= pad.left && pointer.mx <= pad.left + pw &&
+            pointer.my >= pad.top && pointer.my <= pad.top + ph) {
+          const xVal = xMin + ((pointer.mx - pad.left) / pw) * (xMax - xMin);
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = '#64748B';
+          ctx.lineWidth = 1;
+          ctx.moveTo(pointer.mx, pad.top);
+          ctx.lineTo(pointer.mx, pad.top + ph);
+          ctx.stroke();
+          ctx.restore();
+
+          const lines = [`<strong>${config.xUnit || 'X'}: ${xVal.toFixed(2)}</strong>`];
+          (config.series || []).forEach(s => {
+            if (s.type === 'point' || !s.data || s.data.length < 2 || s.hover === false) return;
+            const xs = s.data.map(p => p.x);
+            const ys = s.data.map(p => p.y);
+            if (xVal < xs[0] || xVal > xs[xs.length - 1]) return;
+            const yVal = interp1D(xVal, xs, ys);
+            const mapY = s.yAxis === 2 ? ty2 : ty;
+            // Draw highlight dot
+            ctx.beginPath();
+            ctx.arc(pointer.mx, mapY(yVal), 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = s.color;
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            lines.push(`<span style="color:${s.color}">■</span> ${s.short || s.label}: ${yVal.toFixed(2)}`);
+          });
+
+          if (tooltip) {
+            tooltip.innerHTML = lines.join('<br/>');
+            tooltip.style.display = 'block';
+            const tw = tooltip.offsetWidth;
+            const th = tooltip.offsetHeight;
+            let left = pointer.mx + 12;
+            if (left + tw > W - 6) left = pointer.mx - tw - 12;
+            let top = pointer.my - th / 2;
+            top = Math.max(6, Math.min(H - th - 6, top));
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+          }
+        } else if (tooltip) {
+          tooltip.style.display = 'none';
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 5. UI SYNC (PUMP <-> FORM) & MASTER RENDER
+      // =========================================================================
+
+      function setVal(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      }
+
+      function populateFormFromPump(p) {
+        // Flow Mode segmented control
+        document.querySelectorAll('#flow-mode-seg button').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-fmode') === p.flowMode);
+        });
+        document.getElementById('fwrap-M').style.display = p.flowMode === 'M' ? '' : 'none';
+        document.getElementById('fwrap-Qm3h').style.display = p.flowMode === 'Qm3h' ? '' : 'none';
+        document.getElementById('fwrap-QLs').style.display = p.flowMode === 'QLs' ? '' : 'none';
+
+        setVal('in-M', p.M);
+        setVal('in-Qm3h', p.Qm3h);
+        setVal('in-QLs', p.QLs);
+        setVal('in-Cw', p.Cw);
+        setVal('in-Ss', p.Ss);
+        setVal('in-Sl', p.Sl);
+        setVal('in-d50', p.d50);
+        setVal('in-dmax', p.dmax);
+        setVal('in-FVF', p.FVF);
+        setVal('in-T', p.T);
+        setVal('in-Alt', p.Alt);
+        setVal('in-grading', p.grading);
+        setVal('in-FL', p.FL);
+        setVal('in-cat', p.cat);
+        setVal('in-expMult', p.expMult);
+        setVal('in-hrMode', p.hrMode);
+        setVal('in-HR', p.HR);
+        setVal('in-ER', p.ER);
+
+        setVal('in-ds', p.ds);
+        setVal('in-ks', p.ks);
+        setVal('in-Las', p.Las);
+        setVal('in-Zs', p.Zs);
+        setVal('in-inletK', String(p.inletK));
+        ['lr90', 'sr90', 'b45', 'tee', 'gate', 'diaph'].forEach(k => setVal(`in-sf-${k}`, (p.sf && p.sf[k]) || 0));
+
+        setVal('in-dd', p.dd);
+        setVal('in-kd', p.kd);
+        setVal('in-Lad', p.Lad);
+        setVal('in-Zd', p.Zd);
+        setVal('in-Hpf-kpa', p.HpfKpa);
+        setVal('in-stages', String(p.stages || 1));
+        setVal('in-dFlange', p.dFlange);
+        setVal('in-theta', p.theta);
+        ['lr90', 'sr90', 'b45', 'tee', 'gate', 'diaph', 'hose', 'check', 'elbow'].forEach(k => setVal(`in-df-${k}`, (p.df && p.df[k]) || 0));
+
+        setVal('in-ew', p.ew);
+        setVal('in-driveEff', p.driveEff);
+        setVal('in-sfMotor', p.sfMotor);
+        setVal('in-motorKw', p.motorKw);
+        setVal('in-motorRpm', p.motorRpm);
+        setVal('in-beltRatio', p.beltRatio);
+        setVal('in-ratedHz', p.ratedHz);
+        setVal('in-runHours', p.runHours || 7200);
+        setVal('in-elecPrice', p.elecPrice || 0.70);
+
+        setVal('in-pumpModel', p.pumpModel);
+        setVal('in-baseRpm', p.baseRpm);
+        setVal('in-impDia', p.impDia || 365);
+
+        renderCurvePointsEditor(p);
+      }
+
+      function readFormIntoPump(p, changedId) {
+        const num = (id, fb) => { const v = parseFloat(document.getElementById(id).value); return Number.isFinite(v) ? v : fb; };
+        if (p.flowMode === 'M') p.M = num('in-M', p.M);
+        if (p.flowMode === 'Qm3h') p.Qm3h = num('in-Qm3h', p.Qm3h);
+        if (p.flowMode === 'QLs') p.QLs = num('in-QLs', p.QLs);
+
+        p.Cw = num('in-Cw', 30);
+        p.Ss = num('in-Ss', 2.65);
+        p.Sl = num('in-Sl', 1.0);
+        p.d50 = num('in-d50', 0.211);
+        p.dmax = num('in-dmax', 1.2);
+        p.FVF = num('in-FVF', 1.0);
+        p.T = num('in-T', 20);
+        p.Alt = num('in-Alt', 0);
+        p.grading = document.getElementById('in-grading').value;
+        if (p.grading === 'manual') p.FL = num('in-FL', 1.04);
+        p.cat = document.getElementById('in-cat').value;
+        p.expMult = num('in-expMult', 1.0);
+        p.hrMode = document.getElementById('in-hrMode').value;
+        if (p.hrMode === 'manual') {
+          p.HR = num('in-HR', 0.89);
+          p.ER = num('in-ER', 0.89);
+        }
+
+        p.ds = num('in-ds', 150);
+        p.ks = num('in-ks', 0.045);
+        p.Las = num('in-Las', 2);
+        p.Zs = num('in-Zs', 1.0);
+        p.inletK = num('in-inletK', 0.5);
+        p.sf = {
+          lr90: num('in-sf-lr90', 0), sr90: num('in-sf-sr90', 0), b45: num('in-sf-b45', 0),
+          tee: num('in-sf-tee', 0), gate: num('in-sf-gate', 0), diaph: num('in-sf-diaph', 0),
+        };
+
+        p.dd = num('in-dd', 150);
+        p.kd = num('in-kd', 0.045);
+        p.Lad = num('in-Lad', 100);
+        p.Zd = num('in-Zd', 20);
+
+        // Bidirectional sync for Exit Backpressure (kPa <-> m slurry)
+        const cwF = Math.min(85, Math.max(0.1, p.Cw)) / 100;
+        const SmTmp = 1 / (cwF / Math.max(1.05, p.Ss) + (1 - cwF) / Math.max(0.7, p.Sl));
+        if (changedId === 'in-Hpf-m') {
+          const hm = Math.max(0, num('in-Hpf-m', 0));
+          p.HpfKpa = +(hm * G * SmTmp).toFixed(1);
+          setVal('in-Hpf-kpa', p.HpfKpa);
+        } else {
+          p.HpfKpa = Math.max(0, num('in-Hpf-kpa', 0));
+        }
+
+        p.stages = parseInt(document.getElementById('in-stages').value, 10) || 1;
+        p.dFlange = num('in-dFlange', 100);
+        p.theta = num('in-theta', 30);
+        p.df = {
+          lr90: num('in-df-lr90', 0), sr90: num('in-df-sr90', 0), b45: num('in-df-b45', 0),
+          tee: num('in-df-tee', 0), gate: num('in-df-gate', 0), diaph: num('in-df-diaph', 0),
+          hose: num('in-df-hose', 0), check: num('in-df-check', 0), elbow: num('in-df-elbow', 0),
+        };
+
+        p.ew = num('in-ew', 66);
+        p.driveEff = num('in-driveEff', 95);
+        p.sfMotor = num('in-sfMotor', 1.15);
+        p.motorKw = num('in-motorKw', 30);
+        p.motorRpm = num('in-motorRpm', 1475);
+        p.beltRatio = num('in-beltRatio', 1.30);
+        p.ratedHz = num('in-ratedHz', 50);
+        p.runHours = num('in-runHours', 7200);
+        p.elecPrice = num('in-elecPrice', 0.70);
+
+        p.pumpModel = document.getElementById('in-pumpModel').value || 'Warman Pump';
+        p.baseRpm = num('in-baseRpm', 1350);
+        p.impDia = num('in-impDia', 365);
+      }
+
+      function renderPumpTabsBar() {
+        const wrap = document.getElementById('pump-tabs');
+        wrap.innerHTML = app.pumps.map(p => `
+          <div class="pump-pill ${p.id === app.activeId ? 'active' : ''}" data-pid="${p.id}">
+            <span class="pump-pill-tag">${escapeHtml(p.tag)}</span>
+            <span>${escapeHtml(p.name)}</span>
+          </div>
+        `).join('');
+        wrap.querySelectorAll('.pump-pill').forEach(el => {
+          el.addEventListener('click', () => {
+            app.activeId = el.getAttribute('data-pid');
+            saveToStorage();
+            populateFormFromPump(getCurrentPump());
+            renderAll();
+          });
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function renderAll(skipSave) {
+        const p = getCurrentPump();
+        const hyd = computePumpHydraulics(p);
+        const curve = solveCurveEngine(p, hyd.QLs, hyd.TDHw_stage);
+        const rec = getMaterialAndSealRec(hyd, curve);
+        app.lastCalc = { p, hyd, curve, rec };
+
+        // Sync computed read-only / back-calculated fields
+        if (p.flowMode !== 'M') { p.M = +hyd.M.toFixed(2); setVal('in-M', p.M); }
+        if (p.flowMode !== 'Qm3h') { p.Qm3h = +hyd.Qm3h.toFixed(2); setVal('in-Qm3h', p.Qm3h); }
+        if (p.flowMode !== 'QLs') { p.QLs = +hyd.QLs.toFixed(2); setVal('in-QLs', p.QLs); }
+
+        const flEl = document.getElementById('in-FL');
+        flEl.disabled = p.grading !== 'manual';
+        if (p.grading !== 'manual') { p.FL = +hyd.FL.toFixed(3); flEl.value = p.FL; }
+
+        const hrEl = document.getElementById('in-HR'), erEl = document.getElementById('in-ER');
+        hrEl.disabled = p.hrMode !== 'manual';
+        erEl.disabled = p.hrMode !== 'manual';
+        if (p.hrMode !== 'manual') {
+          p.HR = +hyd.HR.toFixed(3); p.ER = +hyd.ER.toFixed(3);
+          hrEl.value = p.HR; erEl.value = p.ER;
+        }
+
+        if (document.activeElement !== document.getElementById('in-Hpf-m')) {
+          setVal('in-Hpf-m', hyd.Hpf_m.toFixed(2));
+        }
+
+        if (!skipSave) saveToStorage();
+
+        // Update inline helpers
+        document.getElementById('lbl-d50-um').textContent = `(${Math.round(hyd.d50 * 1000)} μm)`;
+        document.getElementById('strip-M').textContent = `${hyd.M.toFixed(1)} t/h`;
+        document.getElementById('strip-Sm').textContent = hyd.Sm.toFixed(3);
+        document.getElementById('strip-Cv').textContent = `${hyd.Cv.toFixed(2)}%`;
+        document.getElementById('lbl-Lfs').textContent = `Lfs = ${hyd.Lfs.toFixed(1)} m`;
+        document.getElementById('lbl-Lfd').textContent = `Lfd = ${hyd.Lfd.toFixed(1)} m`;
+        document.getElementById('lbl-Ke').textContent = `(Ke = ${hyd.Ke.toFixed(2)})`;
+
+        // Print Header
+        document.getElementById('prt-tag').textContent = p.tag;
+        document.getElementById('prt-name').textContent = p.name;
+        const dNow = new Date();
+        document.getElementById('prt-date').textContent =
+          `${dNow.getFullYear()}-${String(dNow.getMonth() + 1).padStart(2, '0')}-${String(dNow.getDate()).padStart(2, '0')}`;
+
+        // Sticky KPI Cards
+        document.getElementById('kpi-Qm3h').textContent = hyd.Qm3h.toFixed(1);
+        document.getElementById('kpi-QLs').textContent = hyd.QLs.toFixed(2);
+        document.getElementById('kpi-Sm').textContent = hyd.Sm.toFixed(3);
+        document.getElementById('kpi-Cv').textContent = hyd.Cv.toFixed(1);
+        document.getElementById('kpi-fvf-tag').style.display = hyd.FVF > 1.001 ? '' : 'none';
+
+        const vStat = getVelStatus(hyd.Vd, hyd.VL_d, hyd.cat);
+        const vRatio = hyd.VL_d > 0 ? hyd.Vd / hyd.VL_d : 0;
+        const vb = document.getElementById('kpi-vel-badge');
+        vb.className = `badge ${vStat.cls}`;
+        vb.innerHTML = `<span class="badge-dot"></span>${vStat.text}`;
+        document.getElementById('kpi-V').textContent = hyd.Vd.toFixed(2);
+        document.getElementById('kpi-VL').textContent = hyd.VL_d.toFixed(2);
+        document.getElementById('kpi-Vratio').textContent = `${vRatio.toFixed(2)}x`;
+
+        document.getElementById('kpi-stage-badge').textContent = hyd.stages > 1 ? `${hyd.stages} 级串联` : '单级';
+        document.getElementById('kpi-Hw').textContent = hyd.TDHw.toFixed(1);
+        document.getElementById('kpi-Hm').textContent = hyd.TDHm.toFixed(1);
+        document.getElementById('kpi-Hw-stage').textContent = hyd.TDHw_stage.toFixed(1);
+
+        document.getElementById('kpi-NPSHa').textContent = hyd.NPSHa.toFixed(2);
+        document.getElementById('kpi-Hs-kpa').textContent = hyd.Hs_kpa.toFixed(1);
+        document.getElementById('kpi-Hatm').textContent = hyd.Hatm_w.toFixed(2);
+        const nb = document.getElementById('kpi-npsh-badge');
+        if (hyd.NPSHa < 3.0) { nb.className = 'badge badge-danger'; nb.innerHTML = '<span class="badge-dot"></span>偏低'; }
+        else if (hyd.NPSHa < 5.0) { nb.className = 'badge badge-warn'; nb.innerHTML = '<span class="badge-dot"></span>注意'; }
+        else { nb.className = 'badge badge-ok'; nb.innerHTML = '<span class="badge-dot"></span>充裕'; }
+
+        document.getElementById('kpi-Ps').textContent = hyd.Ps_stage.toFixed(1);
+        document.getElementById('kpi-Mrec').textContent = hyd.motorRec;
+        document.getElementById('kpi-Mstages').textContent = hyd.stages > 1 ? `× ${hyd.stages}台` : '';
+
+        const catMap = { H: '均质', A: 'A 类', B: 'B 类', C: 'C 类', D: 'D 类' };
+        document.getElementById('kpi-cat-badge').textContent = catMap[hyd.cat] || hyd.cat;
+        document.getElementById('kpi-mat-quick').textContent = rec.matBadge;
+        document.getElementById('kpi-seal-quick').textContent = `轴封：${rec.sealBadge}`;
+
+        // Render Caution Banner
+        renderCautionBanner(hyd, vRatio, curve);
+
+        // Render Active & Background Tabs
+        renderPumpTabsBar();
+        renderTab1(p, hyd, rec);
+        renderTab2(p);
+        renderTab3(p, hyd, curve);
+        renderTab4(p, hyd, curve);
+      }
+
+      function renderCautionBanner(hyd, vRatio, curve) {
+        const box = document.getElementById('caution-box');
+        const msgs = [];
+        let danger = false;
+        if (hyd.cat !== 'H' && vRatio < 1.0) {
+          danger = true;
+          msgs.push(`【沉降堵管高风险】排出流速 V=${hyd.Vd.toFixed(2)} m/s < 临界沉降流速 VL=${hyd.VL_d.toFixed(2)} m/s，固体易在管底沉积堵管，建议缩小排出管径！`);
+        } else if (hyd.cat !== 'H' && vRatio > 1.65) {
+          msgs.push(`【高流速磨损预警】排出流速 V=${hyd.Vd.toFixed(2)} m/s (${vRatio.toFixed(2)}×VL)，管道冲刷磨损与能耗偏高，可在“多管径比选”中核查大一号管径。`);
+        }
+        if (hyd.cat === 'B' || hyd.cat === 'D') {
+          msgs.push(`【Warman 附录3提示 - ${hyd.cat}类高浓/粗粒矿浆】实测沿程摩阻可能达 A 类估算值的 1.5~3.0 倍（当前经验倍数 ${hyd.expMult.toFixed(1)}×），选型应留足转速与功率裕量。`);
+        }
+        if (hyd.NPSHa < curve.npshrDuty + 0.5) {
+          danger = true;
+          msgs.push(`【汽蚀预警】有效汽蚀余量 NPSHa (${hyd.NPSHa.toFixed(2)} m) 不足于满足当前参考泵 NPSHr (${curve.npshrDuty.toFixed(2)} m) + 0.5m 安全余量！`);
+        }
+        if (!msgs.length) { box.className = 'caution-box no-print'; return; }
+        box.className = `caution-box show no-print ${danger ? 'caution-danger' : 'caution-warn'}`;
+        box.innerHTML = msgs.map(m => `<div>• ${m}</div>`).join('');
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 1 RENDERING
+      // -----------------------------------------------------------------------
+      function renderTab1(p, hyd, rec) {
+        document.getElementById('lbl-re-f').textContent =
+          `排出管 Re=${(hyd.Re_d / 1e5).toFixed(2)}×10⁵ · 达西系数 f=${hyd.f_d.toFixed(4)} · FL=${hyd.FL.toFixed(3)}`;
+        document.getElementById('note-extrap-500').style.display = (hyd.ds > 500 || hyd.dd > 500) ? '' : 'none';
+        // Breakdown Table
+        const rows = [
+          ['净静扬程 Z', 'Zd - Zs', `${hyd.Zd.toFixed(1)} - (${hyd.Zs.toFixed(1)}) m`, hyd.Z.toFixed(2)],
+          ['吸入管入口损失 Hi', 'K_inlet × Vs² / (2g)', `K=${p.inletK}, Vs=${hyd.Vs.toFixed(2)} m/s`, hyd.Hi.toFixed(2)],
+          ['吸入管直管+管件摩阻 Hfs', 'f × (Ls/Ds) × Vs²/(2g) [矿浆修正]', `Ls=${hyd.Ls_eq.toFixed(1)}m (管件${hyd.Lfs.toFixed(1)}m), f=${hyd.f_s.toFixed(4)}`, hyd.Hfs_s.toFixed(2)],
+          ['排出管直管+管件摩阻 Hfd', 'f × (Ld/Dd) × Vd²/(2g) [矿浆修正]', `Ld=${hyd.Ld_eq.toFixed(1)}m (管件${hyd.Lfd.toFixed(1)}m), 清水=${hyd.Hfd_w.toFixed(2)}m`, hyd.Hfd_s.toFixed(2)],
+          ['泵出口渐扩管损失 H_enlarge', 'Ke × (V_flange - Vd)² / (2g)', hyd.dFlange > 0 && hyd.dFlange < hyd.dd ? `Ø${hyd.dFlange}→Ø${hyd.dd}mm, θ=${hyd.theta}°, Ke=${hyd.Ke.toFixed(2)}` : '无变径损失', hyd.H_enlarge.toFixed(2)],
+          ['出口速度水头 Hve', 'Vd² / (2g)', `Vd=${hyd.Vd.toFixed(2)} m/s`, hyd.Hve.toFixed(2)],
+          ['末端压力设备背压 Hpf', 'P_exit / (g × Sm)', `${hyd.HpfKpa.toFixed(1)} kPa`, hyd.Hpf_m.toFixed(2)],
+        ];
+
+        document.getElementById('tbl-hyd-breakdown').innerHTML = rows.map(r => `
+          <tr>
+            <td style="font-weight:600;">${r[0]}</td>
+            <td class="num" style="color:var(--text-soft); font-size:11px;">${r[1]}</td>
+            <td class="r num" style="color:var(--text-muted);">${r[2]}</td>
+            <td class="r num" style="font-weight:700;">${r[3]}</td>
+          </tr>
+        `).join('') + `
+          <tr class="row-total">
+            <td colspan="2">矿浆总动扬程 TDHm = Hd - Hs</td>
+            <td class="r num">Hd=${hyd.Hd.toFixed(2)}m, Hs=${hyd.Hs.toFixed(2)}m (${hyd.Hs_kpa.toFixed(1)} kPa)</td>
+            <td class="r num">${hyd.TDHm.toFixed(2)} m</td>
+          </tr>
+          <tr class="row-hi">
+            <td colspan="2" style="color:var(--navy);">清水当量总扬程 TDHw = TDHm / HR ${hyd.stages > 1 ? `(单级 ${hyd.TDHw_stage.toFixed(2)} m)` : ''}</td>
+            <td class="r num" style="color:var(--primary-hover);">HR = ${hyd.HR.toFixed(3)} · ER = ${hyd.ER.toFixed(3)}</td>
+            <td class="r num" style="color:var(--primary-hover); font-size:13.5px;">${hyd.TDHw.toFixed(2)} m</td>
+          </tr>
+        `;
+
+        // Series Stage Pressure Table
+        const spWrap = document.getElementById('series-pressure-wrap');
+        if (hyd.stages > 1) {
+          spWrap.style.display = '';
+          let html = '';
+          for (let s = 1; s <= hyd.stages; s++) {
+            const hs_s = hyd.Hs + (s - 1) * hyd.TDHm_stage;
+            const hd_s = hyd.Hs + s * hyd.TDHm_stage;
+            const ps_kpa = hs_s * G * hyd.Sm;
+            const pd_kpa = hd_s * G * hyd.Sm;
+            html += `
+              <tr>
+                <td style="font-weight:700;">第 ${s} 级泵</td>
+                <td class="r num">${hs_s.toFixed(2)}</td>
+                <td class="r num">${ps_kpa.toFixed(1)}</td>
+                <td class="r num">${hyd.TDHm_stage.toFixed(2)}</td>
+                <td class="r num">${hd_s.toFixed(2)}</td>
+                <td class="r num" style="font-weight:700; color:${pd_kpa > 2000 ? 'var(--red)' : 'var(--navy)'};">
+                  ${pd_kpa.toFixed(0)} kPa (${(pd_kpa / 1000).toFixed(2)} MPa)
+                </td>
+              </tr>
+            `;
+          }
+          document.getElementById('tbl-series-press').innerHTML = html;
+        } else {
+          spWrap.style.display = 'none';
+        }
+
+        // Material & Seal Recommendations
+        const mb = document.getElementById('rec-mat-badge');
+        mb.textContent = rec.matBadge; mb.className = `badge ${rec.matCls}`;
+        document.getElementById('rec-mat-text').textContent = rec.matText;
+        document.getElementById('rec-mat-speed-note').textContent =
+          `当前参考叶轮外缘线速 u = ${rec.u.toFixed(1)} m/s（天然橡胶推荐上限 27.5 m/s）`;
+
+        const sb = document.getElementById('rec-seal-badge');
+        sb.textContent = rec.sealBadge; sb.className = `badge ${rec.sealCls}`;
+        document.getElementById('rec-seal-text').textContent = rec.sealText;
+        document.getElementById('rec-seal-press-note').textContent =
+          `首级吸入表压 Hs = ${hyd.Hs_kpa.toFixed(1)} kPa | 末级出口压力 = ${(hyd.Hd * G * hyd.Sm).toFixed(0)} kPa`;
+
+        // Chart 1: System Curve (Q - TDHm / TDHw)
+        const qMax = hyd.QLs * 1.75;
+        const ptsHm = [], ptsHw = [];
+        let maxH = hyd.TDHw * 1.25;
+        for (let i = 1; i <= 32; i++) {
+          const q = (qMax * i) / 32;
+          const ev = computePumpHydraulics(p, q);
+          ptsHm.push({ x: q, y: ev.TDHm });
+          ptsHw.push({ x: q, y: ev.TDHw });
+          if (ev.TDHw > maxH) maxH = ev.TDHw;
+        }
+        const qForV = (v) => (v * hyd.dd * hyd.dd) / 1273.2395;
+        const qVL = qForV(hyd.VL_d);
+
+        renderCanvasChart('cv-sys-tdh', 'tt-sys-tdh', {
+          xMin: 0, xMax: qMax, yMin: 0, yMax: maxH * 1.1,
+          xLabel: '矿浆流量 Q (L/s)', yLabel: '总动扬程 TDH (m)', xUnit: 'Q (L/s)',
+          zones: hyd.cat === 'H' ? [] : [
+            { x0: 0, x1: qVL, color: 'rgba(239, 68, 68, 0.06)' },
+            { x0: qVL * 1.1, x1: qVL * 1.35, color: 'rgba(16, 185, 129, 0.10)' }
+          ],
+          vLines: hyd.cat === 'H' ? [] : [
+            { x: qVL, color: '#DC2626', dash: [5, 3], width: 1.5, label: `VL (${qVL.toFixed(1)} L/s)`, yOff: 4 }
+          ],
+          series: [
+            { label: '清水当量 TDHw', short: 'TDHw(m)', data: ptsHw, color: '#0284C7', width: 2.4 },
+            { label: '矿浆总扬程 TDHm', short: 'TDHm(m)', data: ptsHm, color: '#0F2942', width: 2 },
+            { label: '设计工况点', type: 'point', data: [{ x: hyd.QLs, y: hyd.TDHw }], color: '#DC2626', radius: 6, hover: false }
+          ]
+        });
+
+        // Chart 2: V - Hf (Water vs Slurry Friction)
+        const vMax = Math.max(hyd.Vd * 1.6, hyd.VL_d * 1.65, 3.5);
+        const ptsHfw = [], ptsHfs = [];
+        let maxHf = (hyd.Hfd_s + hyd.Hfs_s) * 1.4;
+        for (let i = 1; i <= 36; i++) {
+          const v = (vMax * i) / 36;
+          const q = qForV(v);
+          const ev = computePumpHydraulics(p, q);
+          const hfw = ev.Hfd_w + ev.Hfs_w;
+          const hfs = ev.Hfd_s + ev.Hfs_s;
+          ptsHfw.push({ x: v, y: hfw });
+          ptsHfs.push({ x: v, y: hfs });
+          if (hfs > maxHf) maxHf = hfs;
+        }
+
+        renderCanvasChart('cv-sys-hf', 'tt-sys-hf', {
+          xMin: 0, xMax: vMax, yMin: 0, yMax: Math.max(1, maxHf * 1.12),
+          xLabel: '排出管流速 V (m/s)', yLabel: '管路总摩阻 Hf (m)', xUnit: 'V (m/s)',
+          zones: hyd.cat === 'H' ? [] : [
+            { x0: 0, x1: hyd.VL_d, color: 'rgba(239, 68, 68, 0.07)' },
+            { x0: hyd.VL_d, x1: hyd.VL_d * 1.3, color: 'rgba(16, 185, 129, 0.11)' }
+          ],
+          vLines: hyd.cat === 'H' ? [] : [
+            { x: hyd.VL_d * 0.7, color: '#EF4444', dash: [3, 3], label: '0.7VL', yOff: 4 },
+            { x: hyd.VL_d,       color: '#DC2626', dash: [6, 3], width: 1.8, label: `VL=${hyd.VL_d.toFixed(2)}`, yOff: 17 },
+            { x: hyd.VL_d * 1.3, color: '#059669', dash: [3, 3], label: '1.3VL', yOff: 4 },
+          ],
+          series: [
+            { label: '矿浆摩阻 Hf_slurry', short: 'Hf矿浆(m)', data: ptsHfs, color: '#D97706', width: 2.4 },
+            { label: '清水摩阻 Hf_water', short: 'Hf清水(m)', data: ptsHfw, color: '#64748B', width: 1.6, dash: [5, 4] },
+            { label: '当前流速点', type: 'point', data: [{ x: hyd.Vd, y: hyd.Hfd_s + hyd.Hfs_s }], color: '#DC2626', radius: 6, hover: false }
+          ]
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 2 RENDERING: Multi-Pipe Diameter Comparison (DN50–DN1000)
+      // -----------------------------------------------------------------------
+      function renderTab2(p) {
+        let list;
+        if (app.pipeCompMode === 'all') {
+          list = [...STD_PIPE_COMPARE_IDS];
+        } else {
+          // Smart ~9-size window centered around the closest-to-optimal velocity pipe (or current pipe)
+          const evals = STD_PIPE_COMPARE_IDS.map((d, i) => {
+            const ev = computePumpHydraulics(p, undefined, d);
+            const r = ev.VL_d > 0 ? ev.Vd / ev.VL_d : 1.2;
+            return { i, d, score: Math.abs(r - 1.22) };
+          });
+          evals.sort((a, b) => a.score - b.score);
+          const bestIdx = evals[0].i;
+          const start = Math.max(0, Math.min(STD_PIPE_COMPARE_IDS.length - 9, bestIdx - 4));
+          list = STD_PIPE_COMPARE_IDS.slice(start, start + 9);
+        }
+        if (!list.some(d => Math.abs(d - p.dd) < 0.5)) {
+          list.push(p.dd);
+          list.sort((a, b) => a - b);
+        }
+
+        const tbody = document.getElementById('tbl-pipe-comp');
+        tbody.innerHTML = list.map(d => {
+          const ev = computePumpHydraulics(p, undefined, d);
+          const ratio = ev.VL_d > 0 ? ev.Vd / ev.VL_d : 0;
+          const st = getVelStatus(ev.Vd, ev.VL_d, ev.cat);
+          const isCur = Math.abs(d - p.dd) < 0.5;
+          return `
+            <tr class="clickable ${isCur ? 'row-hi' : ''}" data-apply-dd="${d}">
+              <td class="num">DN ${d} ${isCur ? '<span class="badge badge-info" style="margin-left:4px;">当前</span>' : ''}</td>
+              <td class="r num">${ev.Vd.toFixed(2)}</td>
+              <td class="r num">${ev.VL_d.toFixed(2)}</td>
+              <td class="r num" style="font-weight:700;">${ratio.toFixed(2)}x</td>
+              <td class="c"><span class="badge ${st.cls}"><span class="badge-dot"></span>${st.text}</span></td>
+              <td class="r num">${ev.Hfd_s.toFixed(2)}</td>
+              <td class="r num">${ev.TDHm.toFixed(2)}</td>
+              <td class="r num" style="color:var(--primary-hover); font-weight:700;">${ev.TDHw.toFixed(2)}</td>
+              <td class="r num">${ev.Ps_total.toFixed(1)}</td>
+              <td class="r num">${(ev.annualKwh / 1000).toFixed(1)}</td>
+              <td class="r num">${(ev.annualCost / 10000).toFixed(2)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('tr[data-apply-dd]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const picked = parseFloat(tr.getAttribute('data-apply-dd'));
+            p.dd = picked;
+            setVal('in-dd', picked);
+            const syncSuction = document.getElementById('chk-sync-suction').checked;
+            let msg = `已将当前泵位排出管内径切换为 ${picked} mm`;
+            if (syncSuction) {
+              const curIdx = STD_PIPE_COMPARE_IDS.findIndex(x => x >= picked);
+              const nextDs = STD_PIPE_COMPARE_IDS[Math.min(STD_PIPE_COMPARE_IDS.length - 1, Math.max(0, curIdx) + 1)];
+              p.ds = nextDs;
+              setVal('in-ds', nextDs);
+              msg += `，吸入管同步设为大一级 ${nextDs} mm`;
+            }
+            renderAll();
+            showToast(msg);
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 3 RENDERING: Slurrytech Pump Curve Engine
+      // -----------------------------------------------------------------------
+      function renderCurvePointsEditor(p) {
+        const tbody = document.getElementById('tbl-curve-pts');
+        tbody.innerHTML = (p.curvePts || []).map((pt, i) => `
+          <tr>
+            <td class="num" style="color:var(--text-soft);">${i + 1}</td>
+            <td><input class="curve-in" type="number" step="1" data-ci="${i}" data-ck="q" value="${pt.q}" /></td>
+            <td><input class="curve-in" type="number" step="0.5" data-ci="${i}" data-ck="h" value="${pt.h}" /></td>
+            <td><input class="curve-in" type="number" step="0.5" data-ci="${i}" data-ck="eff" value="${pt.eff}" /></td>
+            <td><input class="curve-in" type="number" step="0.1" data-ci="${i}" data-ck="npshr" value="${pt.npshr}" /></td>
+            <td class="c"><button type="button" class="btn btn-danger-outline btn-sm" data-cdel="${i}">删</button></td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('input[data-ci]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = parseInt(inp.getAttribute('data-ci'), 10);
+            const k = inp.getAttribute('data-ck');
+            p.curvePts[idx][k] = parseFloat(inp.value) || 0;
+            renderAll();
+          });
+        });
+        tbody.querySelectorAll('button[data-cdel]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (p.curvePts.length <= 3) { showToast('至少保留 3 个基准曲线点'); return; }
+            p.curvePts.splice(parseInt(btn.getAttribute('data-cdel'), 10), 1);
+            renderCurvePointsEditor(p);
+            renderAll();
+          });
+        });
+      }
+
+      function renderTab3(p, hyd, curve) {
+        const emDuty = curve.ewDuty * hyd.ER;
+        const psCurve = (hyd.QLs * hyd.TDHm_stage * hyd.Sm) / (1.02 * Math.max(1, emDuty));
+        document.getElementById('ce-rpm').textContent = Math.round(curve.rpmReq);
+        document.getElementById('ce-u').textContent = curve.uTip.toFixed(1);
+        document.getElementById('ce-ew').textContent = curve.ewDuty.toFixed(1);
+        document.getElementById('ce-em').textContent = emDuty.toFixed(1);
+        document.getElementById('ce-ps').textContent = psCurve.toFixed(1);
+        document.getElementById('ce-npshr').textContent = curve.npshrDuty.toFixed(2);
+        document.getElementById('ce-npsha').textContent = hyd.NPSHa.toFixed(2);
+        document.getElementById('ce-chart-title').textContent =
+          `${p.pumpModel} 多转速曲线族与系统交点${hyd.stages > 1 ? '（单级扬程）' : ''}`;
+
+        const margin = hyd.NPSHa - curve.npshrDuty;
+        const npshBadge = margin >= 1.0
+          ? `<span class="badge badge-ok"><span class="badge-dot"></span>汽蚀安全 (+${margin.toFixed(1)}m)</span>`
+          : margin >= 0
+            ? `<span class="badge badge-warn"><span class="badge-dot"></span>汽蚀余量紧 (+${margin.toFixed(1)}m)</span>`
+            : `<span class="badge badge-danger"><span class="badge-dot"></span>汽蚀风险 (${margin.toFixed(1)}m)</span>`;
+
+        const tipBadge = curve.uTip <= 27.5
+          ? `<span class="badge badge-ok"><span class="badge-dot"></span>线速≤27.5m/s 适用橡胶</span>`
+          : `<span class="badge badge-warn"><span class="badge-dot"></span>线速>${27.5}m/s 需金属/PU</span>`;
+        document.getElementById('ce-checks').innerHTML = npshBadge + tipBadge;
+
+        if (!curve.valid) return;
+
+        // Build multi-speed curves + operating speed H & Eff + system curve
+        const qBaseMax = curve.pts[curve.pts.length - 1].q;
+        const maxRpm = Math.max(curve.baseRpm, Math.ceil(curve.rpmReq / 100) * 100);
+        const minRpm = Math.max(400, Math.floor(maxRpm * 0.55 / 100) * 100);
+        const series = [];
+        const isoColors = ['#CBD5E1', '#94A3B8', '#64748B', '#475569'];
+
+        let xMax = Math.max(hyd.QLs * 1.55, qBaseMax * (maxRpm / curve.baseRpm) * 1.02);
+        let yMax = hyd.TDHw_stage * 1.35;
+
+        for (let k = 0; k < 4; k++) {
+          const rpm = Math.round((minRpm + (maxRpm - minRpm) * (k / 3)) / 10) * 10;
+          const r = rpm / curve.baseRpm;
+          const d = [];
+          for (let i = 0; i <= 24; i++) {
+            const qb = (qBaseMax * i) / 24;
+            const h = Math.max(0, evalCubic(curve.cH, qb) * r * r);
+            d.push({ x: qb * r, y: h });
+            if (h > yMax) yMax = h;
+          }
+          series.push({ label: `${rpm} rpm`, short: `${rpm}rpm`, data: d, color: isoColors[k], width: 1.3, hover: false });
+        }
+
+        // Operating Speed H-Q & Efficiency
+        const rOp = curve.rpmReq / curve.baseRpm;
+        const dOpH = [], dOpE = [];
+        for (let i = 0; i <= 28; i++) {
+          const qb = (qBaseMax * i) / 28;
+          dOpH.push({ x: qb * rOp, y: Math.max(0, evalCubic(curve.cH, qb) * rOp * rOp) });
+          dOpE.push({ x: qb * rOp, y: Math.min(95, Math.max(0, evalCubic(curve.cE, qb))) });
+        }
+        series.push({ label: `工况转速 (${Math.round(curve.rpmReq)}rpm)`, short: '工况H(m)', data: dOpH, color: '#0284C7', width: 2.6 });
+        series.push({ label: '清水效率 ew (%)', short: '效率(%)', data: dOpE, color: '#059669', width: 1.8, dash: [4, 3], yAxis: 2 });
+
+        // System Resistance Curve (per stage Hw)
+        const dSys = [];
+        for (let i = 1; i <= 26; i++) {
+          const q = (xMax * i) / 26;
+          const ev = computePumpHydraulics(p, q);
+          dSys.push({ x: q, y: ev.TDHw_stage });
+        }
+        series.push({ label: '管路阻力曲线 (Hw)', short: '管路Hw(m)', data: dSys, color: '#D97706', width: 2.3 });
+
+        // Duty Point
+        series.push({ label: '工况交点', type: 'point', data: [{ x: hyd.QLs, y: hyd.TDHw_stage }], color: '#DC2626', radius: 6.5, hover: false });
+
+        renderCanvasChart('cv-pump', 'tt-pump', {
+          xMin: 0, xMax, yMin: 0, yMax: yMax * 1.08, y2Min: 0, y2Max: 100,
+          xLabel: '矿浆流量 Q (L/s)', yLabel: '单级清水扬程 Hw (m)', y2Label: '泵清水效率 ew (%)', xUnit: 'Q (L/s)',
+          series
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 4 RENDERING: VFD Motor Torque Envelope (5-55 Hz)
+      // -----------------------------------------------------------------------
+      function renderTab4(p, hyd, curve) {
+        const motorKw = Math.max(1.5, +p.motorKw || 30);
+        const motorRpm = Math.max(480, +p.motorRpm || 1475);
+        const ratio = Math.max(0.4, +p.beltRatio || 1.3);
+        const ratedHz = Math.max(50, +p.ratedHz || 50);
+        const driveEff = hyd.driveEff / 100;
+
+        const rpmDuty = Math.max(100, curve.rpmReq);
+        const fDuty = ratedHz * (rpmDuty * ratio / motorRpm);
+
+        // Minimum Anti-Settling Frequency: Q_VL / Q_duty = VL / Vd => approx f_min = f_duty * (VL / Vd)
+        // Refined slightly for static head effect: pump speed needed at Q_VL
+        let fMinVL = 0;
+        if (hyd.cat !== 'H' && hyd.VL_d > 0) {
+          const qVL = (hyd.VL_d * hyd.dd * hyd.dd) / 1273.2395;
+          const evVL = computePumpHydraulics(p, qVL);
+          const cVL = solveCurveEngine(p, qVL, evVL.TDHw_stage);
+          fMinVL = ratedHz * (cVL.rpmReq * ratio / motorRpm);
+        }
+
+        // Torque referred to MOTOR SHAFT (N·m)
+        const tqMotorRated = (9550 * motorKw) / motorRpm;
+        const pMotorDuty = hyd.Ps_stage / driveEff;
+        const mtrRpmDuty = rpmDuty * ratio;
+        const tqPumpAtMotorDuty = (9550 * pMotorDuty) / Math.max(1, mtrRpmDuty);
+
+        document.getElementById('vfd-f-duty').textContent = fDuty.toFixed(1);
+        document.getElementById('vfd-n-duty').textContent = Math.round(rpmDuty);
+        document.getElementById('vfd-f-min').textContent = fMinVL > 0 ? fMinVL.toFixed(1) : '--';
+        document.getElementById('vfd-tq-duty').textContent = tqPumpAtMotorDuty.toFixed(1);
+        document.getElementById('vfd-tq-rated').textContent = tqMotorRated.toFixed(1);
+
+        const freqs = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+        const rows = [];
+        let overloadAtRated = false;
+        let maxTq = tqMotorRated * 1.25;
+        let maxKw = motorKw * 1.25;
+
+        freqs.forEach(hz => {
+          const mRpm = motorRpm * (hz / ratedHz);
+          const pRpm = mRpm / ratio;
+          // TEFC motor thermal derating below 25 Hz; constant power field weakening above ratedHz
+          let derate = 1.0;
+          if (hz < 25) derate = 0.60 + 0.40 * ((hz - 5) / 20);
+          else if (hz > ratedHz) derate = ratedHz / hz;
+
+          const tqAvail = tqMotorRated * derate;
+          const tqLoad = tqPumpAtMotorDuty * Math.pow(pRpm / rpmDuty, 2);
+          const pShaft = hyd.Ps_stage * Math.pow(pRpm / rpmDuty, 3);
+          const loadPct = (tqLoad / Math.max(0.1, tqAvail)) * 100;
+          const isOver = loadPct > 100 || (pShaft / driveEff) > motorKw;
+          if (isOver && hz <= ratedHz) overloadAtRated = true;
+          if (tqLoad > maxTq) maxTq = tqLoad;
+          if (pShaft > maxKw) maxKw = pShaft;
+          rows.push({ hz, mRpm, pRpm, derate, tqAvail, tqLoad, loadPct, pShaft, isOver });
+        });
+
+        const stBox = document.getElementById('vfd-status-box');
+        if (overloadAtRated) {
+          stBox.innerHTML = `<span class="badge badge-danger"><span class="badge-dot"></span>存在过载风险 (需增大电机/传动比)</span>`;
+        } else if (fDuty > ratedHz) {
+          stBox.innerHTML = `<span class="badge badge-warn"><span class="badge-dot"></span>工况超频 (${fDuty.toFixed(1)}Hz > ${ratedHz}Hz)</span>`;
+        } else {
+          stBox.innerHTML = `<span class="badge badge-ok"><span class="badge-dot"></span>0~${ratedHz}Hz 扭矩与功率安全</span>`;
+        }
+
+        document.getElementById('tbl-vfd').innerHTML = rows.map(r => `
+          <tr class="${r.isOver ? 'row-danger' : ''}">
+            <td class="num" style="font-weight:700;">${r.hz} Hz</td>
+            <td class="r num">${Math.round(r.mRpm)}</td>
+            <td class="r num">${Math.round(r.pRpm)}</td>
+            <td class="r num">${(r.derate * 100).toFixed(0)}%</td>
+            <td class="r num" style="color:var(--emerald); font-weight:600;">${r.tqAvail.toFixed(1)}</td>
+            <td class="r num" style="color:var(--primary-hover); font-weight:600;">${r.tqLoad.toFixed(1)}</td>
+            <td class="r num">${r.loadPct.toFixed(1)}%</td>
+            <td class="r num">${r.pShaft.toFixed(1)}</td>
+            <td class="c">${r.isOver ? '<span class="badge badge-danger">超载</span>' : '<span class="badge badge-ok">正常</span>'}</td>
+          </tr>
+        `).join('');
+
+        const vLines = [
+          { x: fDuty, color: '#0284C7', dash: [5, 3], width: 1.8, label: `工况 ${fDuty.toFixed(1)}Hz`, yOff: 4 }
+        ];
+        if (fMinVL >= 5 && fMinVL <= 55) {
+          vLines.push({ x: fMinVL, color: '#D97706', dash: [4, 3], width: 1.5, label: `防沉降 ${fMinVL.toFixed(1)}Hz`, yOff: 18 });
+        }
+
+        renderCanvasChart('cv-vfd', 'tt-vfd', {
+          xMin: 5, xMax: 55, yMin: 0, yMax: maxTq * 1.12, y2Min: 0, y2Max: maxKw * 1.15,
+          xLabel: '变频器输出频率 f (Hz)', yLabel: '电机轴扭矩 (N·m)', y2Label: '泵轴需求功率 (kW)', xUnit: '频率 (Hz)',
+          vLines,
+          series: [
+            { label: '电机允许扭矩包络线 (N·m)', short: '允许扭矩', data: rows.map(r => ({ x: r.hz, y: r.tqAvail })), color: '#059669', fill: 'rgba(16, 185, 129, 0.10)', width: 2.5 },
+            { label: '泵二次方负载扭矩 (N·m)', short: '负载扭矩', data: rows.map(r => ({ x: r.hz, y: r.tqLoad })), color: '#0284C7', width: 2.5 },
+            { label: '泵轴需求功率 (kW)', short: '轴功率(kW)', data: rows.map(r => ({ x: r.hz, y: r.pShaft })), color: '#D97706', width: 2, dash: [5, 4], yAxis: 2 }
+          ]
+        });
+      }
+
+      // =========================================================================
+      // 6. PIPE LIBRARY MODAL & EXPORT/IMPORT/COPY UTILITIES
+      // =========================================================================
+      function renderPipeLibTable() {
+        const type = document.getElementById('pl-type').value;
+        const tbody = document.getElementById('pl-tbody');
+        let rows = [];
+        if (type === 'cs40' || type === 'cs80') {
+          const is80 = type === 'cs80';
+          rows = STEEL_PIPE_STD.map(r => {
+            const t = is80 ? r.t80 : r.t40;
+            return { dn: r.dn, od: r.od, wall: `${t.toFixed(2)}`, id: +(r.od - 2 * t).toFixed(1), k: 0.045 };
+          });
+        } else if (type.startsWith('rl')) {
+          const rl = parseInt(type.slice(2), 10);
+          rows = STEEL_PIPE_STD.map(r => ({
+            dn: `${r.dn} 衬胶${rl}mm`, od: r.od, wall: `${r.t40.toFixed(1)}+${rl}`,
+            id: +(r.od - 2 * r.t40 - 2 * rl).toFixed(1), k: 0.015
+          })).filter(r => r.id >= 25);
+        } else {
+          const is11 = type === 'hdpe11';
+          rows = HDPE_PIPE_STD.map(r => {
+            const t = is11 ? r.t11 : r.t17;
+            return { dn: r.dn, od: r.od, wall: `${t.toFixed(1)}`, id: +(r.od - 2 * t).toFixed(1), k: 0.010 };
+          });
+        }
+
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td style="font-weight:600;">${r.dn}</td>
+            <td class="r num">${r.od}</td>
+            <td class="r num">${r.wall}</td>
+            <td class="r num" style="font-weight:700; color:var(--primary-hover);">${r.id}</td>
+            <td class="r num">${r.k}</td>
+            <td class="c"><button type="button" class="btn btn-primary btn-sm" data-pick-pipe="${r.id}" data-pick-k="${r.k}">选用</button></td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('button[data-pick-pipe]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = parseFloat(btn.getAttribute('data-pick-pipe'));
+            const k = parseFloat(btn.getAttribute('data-pick-k'));
+            const p = getCurrentPump();
+            if (app.pipeLibTarget === 'suction') {
+              p.ds = id; p.ks = k;
+              setVal('in-ds', id); setVal('in-ks', k);
+              showToast(`吸入管已设置为 ID=${id} mm, k=${k} mm`);
+            } else {
+              p.dd = id; p.kd = k;
+              setVal('in-dd', id); setVal('in-kd', k);
+              showToast(`排出管已设置为 ID=${id} mm, k=${k} mm`);
+            }
+            closeModal('modal-pipelib');
+            renderAll();
+          });
+        });
+      }
+
+      function exportAllPumpsCSV() {
+        const headers = [
+          '位号', '设备名称', '干矿量M(t/h)', '重量浓度Cw(%)', '固体比重Ss', '矿浆比重Sm',
+          '体积浓度Cv(%)', '中位粒径d50(mm)', '矿浆流量Q(m3/h)', '矿浆流量Q(L/s)',
+          '吸入管ID(mm)', '排出管ID(mm)', '排出流速V(m/s)', '临界流速VL(m/s)', '安全比V/VL',
+          '静扬程Z(m)', '矿浆总扬程TDHm(m)', '扬程比HR', '清水等效扬程TDHw(m)', '串联级数',
+          '单级TDHw(m)', '有效汽蚀NPSHa(m)', '单台轴功率Ps(kW)', '推荐电机(kW)', '参考泵型',
+          '求解转速(rpm)', '矿浆分类', '材质建议', '轴封建议'
+        ];
+        const lines = [headers.join(',')];
+        app.pumps.forEach(p => {
+          const h = computePumpHydraulics(p);
+          const c = solveCurveEngine(p, h.QLs, h.TDHw_stage);
+          const r = getMaterialAndSealRec(h, c);
+          const row = [
+            p.tag, p.name, h.M.toFixed(2), h.Cw.toFixed(1), h.Ss.toFixed(2), h.Sm.toFixed(3),
+            h.Cv.toFixed(2), h.d50.toFixed(3), h.Qm3h.toFixed(2), h.QLs.toFixed(2),
+            h.ds, h.dd, h.Vd.toFixed(2), h.VL_d.toFixed(2), (h.VL_d > 0 ? h.Vd / h.VL_d : 0).toFixed(2),
+            h.Z.toFixed(2), h.TDHm.toFixed(2), h.HR.toFixed(3), h.TDHw.toFixed(2), h.stages,
+            h.TDHw_stage.toFixed(2), h.NPSHa.toFixed(2), h.Ps_stage.toFixed(1), h.motorRec, p.pumpModel,
+            Math.round(c.rpmReq), h.cat, r.matBadge, r.sealBadge
+          ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+          lines.push(row.join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        triggerDownload(blob, `渣浆泵水力选型汇总_${new Date().toISOString().slice(0, 10)}.csv`);
+        showToast(`已导出 ${app.pumps.length} 个泵位汇总 CSV（UTF-8 BOM）`);
+      }
+
+      function exportProjectJSON() {
+        const blob = new Blob([JSON.stringify({ version: 3, pumps: app.pumps, activeId: app.activeId }, null, 2)], { type: 'application/json' });
+        triggerDownload(blob, `渣浆泵工程备份_${new Date().toISOString().slice(0, 10)}.json`);
+        showToast('已导出 JSON 工程备份文件');
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
+      }
+
+      function copyCurrentSummary() {
+        if (!app.lastCalc) return;
+        const { p, hyd, curve, rec } = app.lastCalc;
+        const txt = [
+          `【渣浆泵选型摘要】${p.tag} ${p.name}`,
+          `1. 矿浆工况：干矿量 M=${hyd.M.toFixed(1)} t/h，Cw=${hyd.Cw}%，Ss=${hyd.Ss}，Sm=${hyd.Sm.toFixed(3)}，Cv=${hyd.Cv.toFixed(1)}%，d50=${hyd.d50}mm (${Math.round(hyd.d50*1000)}μm)，流量 Q=${hyd.Qm3h.toFixed(1)} m³/h (${hyd.QLs.toFixed(2)} L/s)`,
+          `2. 管路校核：吸入 Ø${hyd.ds}mm×${hyd.Las}m，排出 Ø${hyd.dd}mm×${hyd.Lad}m，排出流速 V=${hyd.Vd.toFixed(2)} m/s，临界沉降流速 VL=${hyd.VL_d.toFixed(2)} m/s (V/VL=${(hyd.VL_d>0?hyd.Vd/hyd.VL_d:0).toFixed(2)}x)`,
+          `3. 扬程汽蚀：静扬程 Z=${hyd.Z.toFixed(1)}m，矿浆总扬程 TDHm=${hyd.TDHm.toFixed(2)}m，HR=${hyd.HR.toFixed(3)}，清水等效扬程 TDHw=${hyd.TDHw.toFixed(2)}m${hyd.stages>1?` (${hyd.stages}级串联，单级 ${hyd.TDHw_stage.toFixed(2)}m)`:''}，NPSHa=${hyd.NPSHa.toFixed(2)}m`,
+          `4. 选型建议：参考泵 ${p.pumpModel}，求解转速 ${Math.round(curve.rpmReq)} rpm，单台轴功率 ${hyd.Ps_stage.toFixed(1)} kW，推荐电机 ≥ ${hyd.motorRec} kW${hyd.stages>1?`×${hyd.stages}台`:''}；过流件建议 ${rec.matBadge}，轴封建议 ${rec.sealBadge}。`
+        ].join('\n');
+
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已复制当前泵位选型摘要，可直接粘贴到规格书/提资单');
+        } catch (e) {
+          showToast('复制失败，请检查浏览器权限');
+        }
+        ta.remove();
+      }
+
+      // =========================================================================
+      // 7. MODALS, TOASTS & EVENT BINDINGS
+      // =========================================================================
+      function openModal(id) { document.getElementById(id).classList.add('open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+      function showToast(msg) {
+        const wrap = document.getElementById('toast-wrap');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 320);
+        }, 2500);
+      }
+
+      function switchMainTab(tabId) {
+        app.activeTab = tabId;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
+        // Redraw canvases for newly visible tab
+        setTimeout(() => renderAll(true), 20);
+      }
+
+      function bindEvents() {
+        // Collapsible left groups
+        document.querySelectorAll('button[data-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const body = document.getElementById(btn.getAttribute('data-toggle'));
+            const closed = body.classList.toggle('collapsed');
+            btn.querySelector('.toggle-arrow').textContent = closed ? '▶' : '▼';
+          });
+        });
+
+        // Flow Mode Segmented Control
+        document.querySelectorAll('#flow-mode-seg button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = getCurrentPump();
+            p.flowMode = btn.getAttribute('data-fmode');
+            populateFormFromPump(p);
+            renderAll();
+          });
+        });
+
+        // Pipe Comparison Mode Toggle (Smart Window vs Full DN50-DN1000)
+        document.querySelectorAll('#pipe-comp-mode button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            app.pipeCompMode = btn.getAttribute('data-cmode');
+            document.querySelectorAll('#pipe-comp-mode button').forEach(b => {
+              b.classList.toggle('active', b.getAttribute('data-cmode') === app.pipeCompMode);
+            });
+            renderTab2(getCurrentPump());
+          });
+        });
+
+        // Main Right Tabs Switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-tab')));
+        });
+
+        // Real-time Form Inputs & Selects Binding
+        document.querySelectorAll('.left-col input, .left-col select, #in-pumpModel, #in-baseRpm, #in-impDia').forEach(el => {
+          const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+          el.addEventListener(evt, () => {
+            readFormIntoPump(getCurrentPump(), el.id);
+            renderAll();
+          });
+        });
+
+        // Open Pipe Material Library Modal
+        document.querySelectorAll('button[data-open-pipelib]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            app.pipeLibTarget = btn.getAttribute('data-open-pipelib');
+            document.getElementById('pipelib-title').textContent =
+              app.pipeLibTarget === 'suction'
+                ? '标准管材与精确内径快捷库（应用至：吸入管）'
+                : '标准管材与精确内径快捷库（应用至：排出管）';
+            renderPipeLibTable();
+            openModal('modal-pipelib');
+          });
+        });
+        document.getElementById('pl-type').addEventListener('change', renderPipeLibTable);
+
+        // Close modal buttons
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bg => {
+          bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); });
+        });
+
+        // Pump Manager CRUD
+        document.getElementById('btn-pump-new').addEventListener('click', () => {
+          app.editModalMode = 'new';
+          document.getElementById('pe-title').textContent = '新建泵位';
+          document.getElementById('pe-tag').value = `PP-${101 + app.pumps.length}`;
+          document.getElementById('pe-name').value = '新建渣浆泵工况';
+          openModal('modal-pump-edit');
+        });
+        document.getElementById('btn-pump-rename').addEventListener('click', () => {
+          const p = getCurrentPump();
+          app.editModalMode = 'rename';
+          document.getElementById('pe-title').textContent = '重命名当前泵位';
+          document.getElementById('pe-tag').value = p.tag;
+          document.getElementById('pe-name').value = p.name;
+          openModal('modal-pump-edit');
+        });
+        document.getElementById('pe-save').addEventListener('click', () => {
+          const tag = document.getElementById('pe-tag').value.trim() || 'PP-NEW';
+          const name = document.getElementById('pe-name').value.trim() || '未命名泵位';
+          if (app.editModalMode === 'new') {
+            const np = makeWarmanPreset('p_' + Date.now(), tag, name);
+            app.pumps.push(np);
+            app.activeId = np.id;
+            populateFormFromPump(np);
+            showToast(`已新建泵位 ${tag} ${name}`);
+          } else {
+            const p = getCurrentPump();
+            p.tag = tag; p.name = name;
+            showToast(`已重命名为 ${tag} ${name}`);
+          }
+          closeModal('modal-pump-edit');
+          renderAll();
+        });
+        document.getElementById('btn-pump-dup').addEventListener('click', () => {
+          const cur = getCurrentPump();
+          const copy = JSON.parse(JSON.stringify(cur));
+          copy.id = 'p_' + Date.now();
+          copy.tag = cur.tag + '-B';
+          copy.name = cur.name + ' (副本)';
+          app.pumps.push(copy);
+          app.activeId = copy.id;
+          populateFormFromPump(copy);
+          renderAll();
+          showToast(`已复制当前工况为 ${copy.tag}`);
+        });
+        document.getElementById('btn-pump-del').addEventListener('click', () => {
+          if (app.pumps.length <= 1) { showToast('至少保留 1 个泵位'); return; }
+          const cur = getCurrentPump();
+          document.getElementById('confirm-msg').textContent = `确定要删除泵位「${cur.tag} ${cur.name}」吗？此操作不可撤销。`;
+          openModal('modal-confirm');
+        });
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          const idx = app.pumps.findIndex(p => p.id === app.activeId);
+          if (idx !== -1 && app.pumps.length > 1) {
+            const removed = app.pumps.splice(idx, 1)[0];
+            app.activeId = app.pumps[Math.max(0, idx - 1)].id;
+            populateFormFromPump(getCurrentPump());
+            renderAll();
+            showToast(`已删除泵位 ${removed.tag}`);
+          }
+          closeModal('modal-confirm');
+        });
+
+        // Reset Presets into current slot
+        document.getElementById('btn-load-warman').addEventListener('click', () => {
+          const cur = getCurrentPump();
+          const fresh = makeWarmanPreset(cur.id, cur.tag, cur.name);
+          Object.assign(cur, fresh);
+          populateFormFromPump(cur);
+          renderAll();
+          showToast('当前泵位参数已重置为 Warman 手册算例 3.12');
+        });
+        document.getElementById('btn-load-slurrytech').addEventListener('click', () => {
+          const cur = getCurrentPump();
+          const fresh = makeSlurrytechPreset(cur.id, cur.tag, cur.name);
+          Object.assign(cur, fresh);
+          populateFormFromPump(cur);
+          renderAll();
+          showToast('当前泵位参数已重置为 Slurrytech 原始工况');
+        });
+        document.getElementById('btn-load-dn800').addEventListener('click', () => {
+          const cur = getCurrentPump();
+          const fresh = makeDN800Preset(cur.id, cur.tag, cur.name);
+          Object.assign(cur, fresh);
+          populateFormFromPump(cur);
+          renderAll();
+          showToast('当前泵位参数已重置为 大流量尾矿输送示例 (DN800)');
+        });
+
+        // Pump Reference Curve Presets
+        document.querySelectorAll('button[data-pump-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-pump-preset');
+            const lib = PUMP_CURVE_LIB[key];
+            if (!lib) return;
+            const p = getCurrentPump();
+            p.pumpModel = lib.model;
+            p.baseRpm = lib.baseRpm;
+            p.impDia = lib.impDia;
+            p.curvePts = JSON.parse(JSON.stringify(lib.points));
+            setVal('in-pumpModel', p.pumpModel);
+            setVal('in-baseRpm', p.baseRpm);
+            setVal('in-impDia', p.impDia);
+            renderCurvePointsEditor(p);
+            renderAll();
+            showToast(`已载入参考泵曲线：${lib.model}`);
+          });
+        });
+
+        document.getElementById('btn-add-cpoint').addEventListener('click', () => {
+          const p = getCurrentPump();
+          const last = p.curvePts[p.curvePts.length - 1] || { q: 80, h: 30, eff: 60, npshr: 5 };
+          p.curvePts.push({ q: last.q + 20, h: Math.max(5, +(last.h - 5).toFixed(1)), eff: Math.max(30, +(last.eff - 5).toFixed(1)), npshr: +(last.npshr + 1.5).toFixed(1) });
+          renderCurvePointsEditor(p);
+          renderAll();
+        });
+
+        document.getElementById('btn-sync-eff').addEventListener('click', () => {
+          if (!app.lastCalc) return;
+          const p = getCurrentPump();
+          p.ew = +app.lastCalc.curve.ewDuty.toFixed(1);
+          setVal('in-ew', p.ew);
+          renderAll();
+          showToast(`已同步工况清水效率 ew = ${p.ew}%`);
+        });
+
+        // Toolbar Actions
+        document.getElementById('btn-copy-summary').addEventListener('click', copyCurrentSummary);
+        document.getElementById('btn-export-csv').addEventListener('click', exportAllPumpsCSV);
+        document.getElementById('btn-export-json').addEventListener('click', exportProjectJSON);
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+          document.getElementById('file-json-import').click();
+        });
+        document.getElementById('file-json-import').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (!Array.isArray(data.pumps) || !data.pumps.length) throw new Error('无效格式');
+              app.pumps = data.pumps;
+              app.activeId = data.activeId || data.pumps[0].id;
+              saveToStorage();
+              populateFormFromPump(getCurrentPump());
+              renderAll(true);
+              showToast(`成功导入 ${app.pumps.length} 个泵位工程数据`);
+            } catch (err) {
+              showToast('JSON 文件格式无效，导入失败');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-print').addEventListener('click', () => {
+          switchMainTab('tab-1');
+          setTimeout(() => window.print(), 180);
+        });
+
+        // Responsive Canvas Redraw on Window Resize
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => renderAll(true), 100);
+        });
+      }
+
+      // Init
+      window.addEventListener('DOMContentLoaded', () => {
+        loadFromStorage();
+        bindEvents();
+        populateFormFromPump(getCurrentPump());
+        renderAll(true);
+      });
+    })();
+  </script>
+</body>
+</html>
